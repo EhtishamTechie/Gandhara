@@ -14,6 +14,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpIcon,
   ArrowDownIcon,
@@ -50,6 +51,7 @@ const sortByOrder = (arr = []) =>
 // Main component
 // ------------------------------------------------------------------
 const SiteMediaManager = () => {
+  const queryClient = useQueryClient();
   const [slots, setSlots] = useState([]);
   const [activeKey, setActiveKey] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +99,7 @@ const SiteMediaManager = () => {
       setSlots((cur) =>
         cur.map((s) => (s.slotKey === slotKey ? data.slot : s))
       );
+      queryClient.invalidateQueries({ queryKey: ['siteMedia'] });
       flash('Saved');
     } catch (e) {
       flash(e?.response?.data?.message || 'Update failed');
@@ -113,6 +116,7 @@ const SiteMediaManager = () => {
       setSlots((cur) =>
         cur.map((s) => (s.slotKey === slotKey ? data.slot : s))
       );
+      queryClient.invalidateQueries({ queryKey: ['siteMedia'] });
       flash('Deleted');
     } catch (e) {
       flash(e?.response?.data?.message || 'Delete failed');
@@ -129,6 +133,7 @@ const SiteMediaManager = () => {
       setSlots((cur) =>
         cur.map((s) => (s.slotKey === slotKey ? data.slot : s))
       );
+      queryClient.invalidateQueries({ queryKey: ['siteMedia'] });
     } catch (e) {
       flash(e?.response?.data?.message || 'Reorder failed');
     }
@@ -315,6 +320,7 @@ const SlotPanel = ({ slot, onRefresh, onUpdateItem, onDeleteItem, onMoveItem, fl
 // ------------------------------------------------------------------
 const HeroTimingSettings = ({ slot, onSaved, flash }) => {
   const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
   const [autoplayImageMs, setAutoplayImageMs] = useState(
     String(slot?.settings?.autoplayImageMs ?? 5000)
   );
@@ -340,6 +346,7 @@ const HeroTimingSettings = ({ slot, onSaved, flash }) => {
         payload,
         { headers: { ...authHeader(), 'Content-Type': 'application/json' } }
       );
+      queryClient.invalidateQueries({ queryKey: ['siteMedia'] });
       onSaved?.(data?.slot);
     } catch (e) {
       flash(e?.response?.data?.message || 'Failed to save timing');
@@ -560,6 +567,7 @@ const ItemCard = ({
 // AddItemForm — upload a new file OR reference a URL
 // ------------------------------------------------------------------
 const AddItemForm = ({ slotKey, canAddImage, canAddVideo, onAdded, flash }) => {
+  const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState(null);
@@ -620,6 +628,7 @@ const AddItemForm = ({ slotKey, canAddImage, canAddVideo, onAdded, flash }) => {
         payload,
         { headers }
       );
+      queryClient.invalidateQueries({ queryKey: ['siteMedia'] });
       flash('Added');
       reset();
       onAdded();

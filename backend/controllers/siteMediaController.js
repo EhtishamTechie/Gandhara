@@ -53,7 +53,7 @@ const SEED_SLOTS = [
     ]
   },
   {
-    slotKey: 'home.productVideos',
+    slotKey: 'home.productvideos',
     label: 'Home Product Video Showcase',
     description: 'Video row on the home page below the hero.',
     allowedTypes: ['video'],
@@ -194,7 +194,21 @@ const seedSiteMediaIfEmpty = async () => {
 // Helpers
 // -------------------------------------------------------------
 const clearApiCache = () => {
-  try { apiCache.cache && apiCache.cache.clear && apiCache.cache.clear(); } catch { /* noop */ }
+  try {
+    if (typeof apiCache?.clear === 'function') {
+      apiCache.clear();
+    }
+  } catch (err) {
+    console.error('Failed to clear apiCache:', err);
+  }
+};
+
+const findSlotByKey = (rawKey, lean = false) => {
+  const cleanKey = String(rawKey || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const query = SiteMedia.findOne({
+    slotKey: { $regex: new RegExp(`^${cleanKey}$`, 'i') }
+  });
+  return lean ? query.lean() : query;
 };
 
 const ensureDir = async (absDir) => {
@@ -305,8 +319,8 @@ exports.listPublicSlots = async (req, res) => {
 exports.getPublicSlot = async (req, res) => {
   try {
     await seedSiteMediaIfEmpty();
-    const key = (req.params.slotKey || '').toLowerCase();
-    const slot = await SiteMedia.findOne({ slotKey: key }).lean();
+    const key = (req.params.slotKey || '').trim();
+    const slot = await findSlotByKey(key, true);
     if (!slot) {
       return res.status(404).json({ success: false, message: `Unknown slot: ${key}` });
     }
@@ -337,8 +351,8 @@ exports.adminListSlots = async (req, res) => {
 exports.adminGetSlot = async (req, res) => {
   try {
     await seedSiteMediaIfEmpty();
-    const key = (req.params.slotKey || '').toLowerCase();
-    const slot = await SiteMedia.findOne({ slotKey: key }).lean();
+    const key = (req.params.slotKey || '').trim();
+    const slot = await findSlotByKey(key, true);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
     res.json({ success: true, slot });
   } catch (err) {
@@ -357,8 +371,8 @@ exports.adminGetSlot = async (req, res) => {
 exports.adminAddItem = async (req, res) => {
   try {
     await seedSiteMediaIfEmpty();
-    const key = (req.params.slotKey || '').toLowerCase();
-    const slot = await SiteMedia.findOne({ slotKey: key });
+    const key = (req.params.slotKey || '').trim();
+    const slot = await findSlotByKey(key, false);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
 
     let { url, type, caption, subtitle, poster, alt, isActive, sortOrder } = req.body || {};
@@ -450,9 +464,9 @@ exports.adminAddItem = async (req, res) => {
 // PUT /api/admin/site-media/:slotKey/items/:itemId
 exports.adminUpdateItem = async (req, res) => {
   try {
-    const key = (req.params.slotKey || '').toLowerCase();
+    const key = (req.params.slotKey || '').trim();
     const { itemId } = req.params;
-    const slot = await SiteMedia.findOne({ slotKey: key });
+    const slot = await findSlotByKey(key, false);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
 
     const item = slot.items.id(itemId);
@@ -491,9 +505,9 @@ exports.adminUpdateItem = async (req, res) => {
 // references it, best-effort remove the file from disk.
 exports.adminDeleteItem = async (req, res) => {
   try {
-    const key = (req.params.slotKey || '').toLowerCase();
+    const key = (req.params.slotKey || '').trim();
     const { itemId } = req.params;
-    const slot = await SiteMedia.findOne({ slotKey: key });
+    const slot = await findSlotByKey(key, false);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
 
     const item = slot.items.id(itemId);
@@ -525,12 +539,12 @@ exports.adminDeleteItem = async (req, res) => {
 // Body: { orderedIds: ["id1","id2",...] }
 exports.adminReorderItems = async (req, res) => {
   try {
-    const key = (req.params.slotKey || '').toLowerCase();
+    const key = (req.params.slotKey || '').trim();
     const { orderedIds } = req.body || {};
     if (!Array.isArray(orderedIds)) {
       return res.status(400).json({ success: false, message: 'orderedIds[] required' });
     }
-    const slot = await SiteMedia.findOne({ slotKey: key });
+    const slot = await findSlotByKey(key, false);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
 
     orderedIds.forEach((id, idx) => {
@@ -551,8 +565,8 @@ exports.adminReorderItems = async (req, res) => {
 // Body: { autoplayImageMs?: number, videoAutoplayCapMs?: number }
 exports.adminUpdateSlotSettings = async (req, res) => {
   try {
-    const key = (req.params.slotKey || '').toLowerCase();
-    const slot = await SiteMedia.findOne({ slotKey: key });
+    const key = (req.params.slotKey || '').trim();
+    const slot = await findSlotByKey(key, false);
     if (!slot) return res.status(404).json({ success: false, message: 'Slot not found' });
 
     const { autoplayImageMs, videoAutoplayCapMs } = req.body || {};

@@ -1,8 +1,8 @@
 // Service Worker for Gandhara Arts
 // Provides offline caching and faster repeat visits
 
-const CACHE_VERSION = 'gandhara-v3';
-const RUNTIME_CACHE = 'gandhara-runtime-v3';
+const CACHE_VERSION = 'gandhara-v4';
+const RUNTIME_CACHE = 'gandhara-runtime-v4';
 
 // Assets to cache immediately on install
 const STATIC_CACHE_URLS = [
@@ -58,9 +58,9 @@ self.addEventListener('fetch', (event) => {
         // Clone response before caching
         const responseToCache = response.clone();
 
-        // Cache images, CSS, JS, fonts
+        // Cache images, CSS, JS, fonts (exclude video mp4s from service worker cache storage)
         if (
-          url.pathname.match(/\.(avif|webp|jpg|jpeg|png|gif|css|js|woff2?|ttf|otf|mp4)$/)
+          url.pathname.match(/\.(avif|webp|jpg|jpeg|png|gif|css|js|woff2?|ttf|otf)$/)
         ) {
           caches.open(RUNTIME_CACHE).then((cache) => {
             cache.put(request, responseToCache);

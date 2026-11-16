@@ -43,7 +43,7 @@ const ProductVideoShowcase = () => {
     const items = slot?.items;
     if (!Array.isArray(items) || items.length === 0) return FALLBACK_VIDEOS;
     return items.map((it, idx) => ({
-      id: idx + 1,                              /* numeric id — matches existing DOM code */
+      id: String(it._id || idx + 1),
       title: it.caption || 'Featured',
       description: it.subtitle || '',
       src: getMediaUrl(it.url),
@@ -57,7 +57,7 @@ const ProductVideoShowcase = () => {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          const videoId = Number(entry.target.dataset.videoId);
+          const videoId = String(entry.target.dataset.videoId);
           if (entry.isIntersecting) {
             setVisibleVideos(prev => ({ ...prev, [videoId]: true }));
             const video = videoRefs.current[videoId];
@@ -86,11 +86,17 @@ const ProductVideoShowcase = () => {
     });
 
     return () => observer.disconnect();
-    // Re-observe whenever the video list length changes — e.g. admin
-    // adds/removes items via the Site Media admin tab. Safe to add
-    // videos.length here; the cards' React keys stay stable (idx+1)
-    // so existing DOM nodes aren't recreated.
-  }, [videos.length]);
+  }, [videos]);
+
+  // When videos update or become visible, ensure playback reflects state
+  useEffect(() => {
+    videos.forEach((video) => {
+      const el = videoRefs.current[video.id];
+      if (el && visibleVideos[video.id]) {
+        el.play().catch(() => {});
+      }
+    });
+  }, [videos, visibleVideos]);
   const togglePlay = (videoId) => {
     const video = videoRefs.current[videoId];
     if (video) {
@@ -189,12 +195,17 @@ const ProductVideoShowcase = () => {
                 {/* Video Container */}
                 <div className="relative aspect-[4/5] overflow-hidden">
                   <video
-                    ref={(el) => videoRefs.current[video.id] = el}
+                    ref={(el) => {
+                      videoRefs.current[video.id] = el;
+                    }}
+                    key={video.src}
+                    src={video.src}
+                    poster={video.thumbnail && video.thumbnail !== '/GandharaImages/Gandharalogo.webp' ? video.thumbnail : undefined}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     muted={isMuted[video.id] !== false}
                     loop
                     playsInline
-                    preload="none"
+                    preload="auto"
                     onEnded={() => handleVideoEnd(video.id)}
                     onContextMenu={handleContextMenu}
                     controlsList="nodownload nofullscreen noremoteplayback"
@@ -301,6 +312,8 @@ const ProductVideoShowcase = () => {
 
               <div className="bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl">
                 <video
+                  key={showFullscreen.src}
+                  src={showFullscreen.src}
                   className="w-full aspect-video"
                   controls
                   autoPlay
