@@ -592,7 +592,7 @@ const ProductDetail = () => {
 
             <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
               {/* Left col: image + mobile arrow bar (bar hidden on desktop) */}
-              <div className="lg:sticky lg:top-8 lg:self-start">
+              <div className="lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:self-start">
                 <div
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}

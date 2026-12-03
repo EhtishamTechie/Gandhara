@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from "react-route
 import { useEffect, lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import CategorySidebar from "./components/CategorySidebar";
 import ThemeApplier from "./components/ThemeApplier";
 import ScrollToTop from './components/ScrollToTop';
 import ScrollToTopButton from './components/ScrollToTopButton';
@@ -20,9 +19,9 @@ const About = lazy(() => import("./pages/About"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
-const TaxilaToursShowcase = lazy(() => import("./components/TaxilaToursShowcase"));
+const PilgrimsWalk = lazy(() => import("./components/pilgrims-walk/PilgrimsWalk"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
-const AllProductsPage = lazy(() => import("./pages/AllProductsPage"));
+const ShopPage = lazy(() => import("./pages/shop/ShopPage"));
 const VisitTaxilaPage = lazy(() => import("./pages/VisitTaxilaPage"));
 const Contact = lazy(() => import('./pages/Contact'));
 const OurMasters = lazy(() => import('./pages/OurMasters'));
@@ -30,8 +29,8 @@ const SiteDetailPage = lazy(() => import('./pages/SiteDetailPage'));
 const FAQsPage = lazy(() => import('./pages/FAQsPage'));
 const ShippingReturnsPage = lazy(() => import('./pages/ShippingReturnsPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
-const ProductDetail = lazy(() => import('./components/ProductDetail'));
-const TourDetail = lazy(() => import('./components/TourDetail'));
+const ProductDetail = lazy(() => import('./components/product-view/ProductView'));
+const PlaceDetail = lazy(() => import('./components/place-detail/PlaceDetail'));
 const WordPressRedirects = lazy(() => import('./components/WordPressRedirects'));
 const BulkUpload = lazy(() => import('./pages/BulkUpload'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
@@ -50,7 +49,7 @@ const AppContent = () => {
   usePrefetch();
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
-  /** Private booking page — no category sidebar for a cleaner form */
+  /** Private booking page: no scroll-to-top button, for a cleaner form */
   const isPrivateBookTour = location.pathname.startsWith('/book-tour');
 
   return (
@@ -61,13 +60,7 @@ const AppContent = () => {
       <GlobalMediaProtection />
       <GoogleAnalytics />
       <ScrollToTop />
-      {/*
-        `has-right-sidebar` enables the desktop layout push (see
-        CategorySidebar.css) so <main> and <Footer> don't get hidden
-        behind the docked sidebar. Applied on every non-admin route
-        because that's where <CategorySidebar /> renders.
-      */}
-      <div className={`flex flex-col min-h-screen ${!isAdminRoute && !isPrivateBookTour ? 'has-right-sidebar' : ''}`}>
+      <div className="flex flex-col min-h-screen">
         {!isAdminRoute && <Navbar />}
         <main className="flex-grow">
           <Suspense fallback={<LoadingFallback />}>
@@ -76,11 +69,11 @@ const AppContent = () => {
               {/* Regular routes - Specific routes MUST come before wildcards */}
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
-              <Route path="/products" element={<AllProductsPage />} />
+              <Route path="/products" element={<ShopPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/book-tour/:token" element={<PrivateTourBooking />} />
               <Route path="/category/:categoryName" element={<ProductPage />} />
-              <Route path="/visit-taxila" element={<TaxilaToursShowcase/>} />
+              <Route path="/visit-taxila" element={<PilgrimsWalk />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/our-masters" element={<OurMasters />} />
               <Route path="/site-detail/:id" element={<SiteDetailPage />} />
@@ -92,7 +85,7 @@ const AppContent = () => {
               <Route path="/product/:productId" element={<ProductDetail />} />
 
               {/* Tour / visit-place detail (same pattern as product detail) */}
-              <Route path="/tour/:tourId" element={<TourDetail />} />
+              <Route path="/tour/:tourId" element={<PlaceDetail />} />
 
               {/* WordPress redirect routes - Only for old WordPress URLs */}
               <Route path="/product-category/*" element={<WordPressRedirects />} />
@@ -119,11 +112,6 @@ const AppContent = () => {
           </Suspense>
         </main>
         {!isAdminRoute && <Footer />}
-
-        {/* Section 3: right-side category + subcategory sidebar.
-            Rendered on every non-admin page. Handles its own
-            open/closed state + responsive behaviour internally. */}
-        {!isAdminRoute && !isPrivateBookTour && <CategorySidebar />}
 
         {/* Section 8: floating scroll-to-top button. Hidden on /admin
             routes to keep the dashboard clean. */}
