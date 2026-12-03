@@ -1,5 +1,5 @@
 // Custom hooks for API calls using React Query
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -123,7 +123,7 @@ export const useCategoryList = () => {
 // ----------------------------------------------------------------
 
 // Full nested category tree (top-level + subcategories). Used by
-// the right-side CategorySidebar component.
+// the navbar category menu and the footer.
 export const useCategoryTree = () => {
   return useQuery({
     queryKey: ['categoryTree'],
@@ -211,16 +211,25 @@ export const useAdminSiteMediaSlots = (enabled = true) => {
 };
 
 // Infinite scroll for a single category page — cached per category and subcategory
-export const useInfiniteProductsByCategory = (categoryName, sub = null, limit = 20) => {
+export const useInfiniteProductsByCategory = (categoryName, sub = null, limit = 20, sort = 'newest') => {
   return useInfiniteQuery({
-    queryKey: ['products', 'category', categoryName, sub || 'all', 'infinite'],
-    queryFn: async ({ pageParam = 1 }) => {
-      const subQuery = sub ? `&sub=${encodeURIComponent(sub)}` : '';
+    queryKey: ['products', 'category', categoryName, sub || 'all', sort, 'infinite'],
+    queryFn: async ({ pageParam = 1, signal }) => {
       const { data } = await axios.get(
-        `${API_BASE_URL}/api/products/category/${encodeURIComponent(categoryName)}?page=${pageParam}&limit=${limit}${subQuery}`
+        `${API_BASE_URL}/api/products/category/${encodeURIComponent(categoryName)}`,
+        {
+          params: {
+            page: pageParam,
+            limit,
+            ...(sub ? { sub } : {}),
+            ...(sort && sort !== 'newest' ? { sort } : {})
+          },
+          signal
+        }
       );
       return data;
     },
+    initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const products = lastPage?.products || lastPage || [];
       const hasMore = Array.isArray(products) && products.length === limit;
@@ -233,3 +242,75 @@ export const useInfiniteProductsByCategory = (categoryName, sub = null, limit = 
   });
 };
 
+// ----------------------------------------------------------------
+// Home hero: category cards managed in the admin panel
+// ----------------------------------------------------------------
+export const useHeroCards = () => {
+  return useQuery({
+    queryKey: ['heroCards'],
+    queryFn: async () => {
+      const { data } = await axios.get(`${API_BASE_URL}/api/hero-cards`);
+      return data.cards || [];
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: false, // the hero falls back to the slideshow instead of waiting
+  });
+};
+
+// ----------------------------------------------------------------
+// Home heritage book: covers + one page per Taxila place (admin-managed)
+// ----------------------------------------------------------------
+export const useHeritageBook = () => {
+  return useQuery({
+    queryKey: ['heritageBook'],
+    queryFn: async () => {
+      const { data } = await axios.get(`${API_BASE_URL}/api/heritage-book`);
+      return data;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+};
+
+// ----------------------------------------------------------------
+// Unified search: products + categories + Visit Taxila
+// ----------------------------------------------------------------
+
+// Navbar autocomplete (the API returns at most 10 mixed results).
+// Superseded requests are aborted through the React Query signal.
+export const useSearchSuggestions = (query) => {
+  return useQuery({
+    queryKey: ['search', 'suggest', query],
+    queryFn: async ({ signal }) => {
+      const { data } = await axios.get(`${API_BASE_URL}/api/search/suggest`, {
+        params: { q: query },
+        signal,
+      });
+      return data;
+    },
+    enabled: query.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
+
+// Full search page results.
+export const useSearchResults = (query, limit = 24) => {
+  return useInfiniteQuery({
+    queryKey: ['search', 'results', query, limit],
+    queryFn: async ({ pageParam, signal }) => {
+      const { data } = await axios.get(`${API_BASE_URL}/api/search`, {
+        params: { q: query, page: pageParam, limit },
+        signal,
+      });
+      return data;
+    },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
+    enabled: query.length > 0,
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+};
