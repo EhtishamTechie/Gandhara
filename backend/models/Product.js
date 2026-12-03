@@ -94,8 +94,11 @@ const productSchema = new mongoose.Schema({
     },
     viewCount: { 
         type: Number, 
-        default: 0 
-    }
+        default: 0
+    },
+    // Rating entered by the admin from real customer feedback (null = not shown)
+    rating: { type: Number, min: 0, max: 5, default: null },
+    reviewCount: { type: Number, min: 0, default: 0 }
   }, {
     timestamps: true
   });

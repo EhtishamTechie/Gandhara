@@ -2,6 +2,7 @@ const CategoryOrder = require('../models/CategoryOrder');
 const Product = require('../models/Product');
 const SidebarSettings = require('../models/SidebarSettings');
 const Subcategory = require('../models/Subcategory');
+const HeroCard = require('../models/HeroCard');
 const apiCache = require('../middleware/apiCacheMiddleware');
 
 // Default categories (used to seed the first time)
@@ -217,6 +218,9 @@ const renameCategory = async (req, res) => {
       { parentCategoryName: trimmedOld },
       { $set: { parentCategoryName: trimmedNew } }
     );
+
+    // Keep home hero cards pointing at the renamed category
+    await HeroCard.updateMany({ categoryName: trimmedOld }, { $set: { categoryName: trimmedNew } });
 
     // 2. Rename the category in ALL products that have the old name
     const result = await Product.updateMany(

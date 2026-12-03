@@ -148,6 +148,90 @@ const listTopLevelCategories = async (req, res) => {
 };
 
 /**
+ * Build the nested category tree (top-level + subcategories) with
+ * SidebarSettings visibility overrides applied. Shared by the public
+ * tree endpoint and by the unified search (searchController).
+ */
+const buildCategoryTree = async () => {
+  // 1. Seed subcategories + CategoryOrder on first call
+  //    (both idempotent — safe to call every request).
+  await Promise.all([
+    seedSubcategoriesIfEmpty(),
+    ensureCategoryOrder()
+  ]);
+
+  // 2. Fetch the three source-of-truth documents in parallel.
+  const [orderDoc, allSubs, settings] = await Promise.all([
+    CategoryOrder.findOne({ configKey: 'main' }).lean(),
+    Subcategory.find({}).sort({ parentCategoryName: 1, sortOrder: 1 }).lean(),
+    SidebarSettings.findOne({ configKey: 'main' }).lean()
+  ]);
+
+  // 3. Build an override map keyed by category name.
+  const overrideMap = new Map();
+  (settings?.overrides || []).forEach((o) => {
+    overrideMap.set(o.categoryName, o);
+  });
+
+  // 4. Group subcategories by parent name.
+  const childrenByParent = new Map();
+  for (const sub of allSubs) {
+    if (!childrenByParent.has(sub.parentCategoryName)) {
+      childrenByParent.set(sub.parentCategoryName, []);
+    }
+    childrenByParent.get(sub.parentCategoryName).push({
+      _id: sub._id,
+      name: sub.name,
+      slug: sub.slug,
+      isVisible: sub.isVisible,
+      sortOrder: sub.sortOrder
+    });
+  }
+
+  // 5. Assemble the top-level list in admin-defined order from CategoryOrder,
+  //    filter by visibility, attach children.
+  const rawCategories = orderDoc?.categories || [];
+  const tree = rawCategories
+    .map((cat, idx) => {
+      const override = overrideMap.get(cat.name);
+
+      // Gandhara Art is the site core category — never hide it by stale override
+      let showInSidebar = cat.isVisible !== false;
+      if (cat.name === 'Gandhara Art') {
+        showInSidebar = true;
+      } else if (override && typeof override.showInSidebar === 'boolean') {
+        showInSidebar = override.showInSidebar && (cat.isVisible !== false);
+      }
+
+      // CategoryOrder defines the authoritative sequence!
+      const sortOrder = idx;
+
+      // Subcategories: also check if any match parent with alternate name (e.g. Calligraphy vs Stone Calligraphy)
+      let subList = childrenByParent.get(cat.name) || [];
+      if (subList.length === 0 && cat.name === 'Stone Calligraphy') {
+        subList = childrenByParent.get('Calligraphy') || [];
+      } else if (subList.length === 0 && cat.name === 'Calligraphy') {
+        subList = childrenByParent.get('Stone Calligraphy') || [];
+      }
+
+      const children = subList
+        .filter((c) => c.isVisible !== false)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+
+      return {
+        name: cat.name,
+        slug: slugify(cat.name),
+        isVisible: showInSidebar,
+        sortOrder,
+        children
+      };
+    })
+    .filter((c) => c.isVisible);
+
+  return { tree, totalSubcategories: allSubs.length };
+};
+
+/**
  * GET /api/categories/tree
  * Returns the full nested category tree, with SidebarSettings
  * visibility overrides applied. Auto-seeds the Subcategory
@@ -155,87 +239,14 @@ const listTopLevelCategories = async (req, res) => {
  */
 const getCategoryTree = async (req, res) => {
   try {
-    // 1. Seed subcategories + CategoryOrder on first call
-    //    (both idempotent — safe to call every request).
-    await Promise.all([
-      seedSubcategoriesIfEmpty(),
-      ensureCategoryOrder()
-    ]);
-
-    // 2. Fetch the three source-of-truth documents in parallel.
-    const [orderDoc, allSubs, settings] = await Promise.all([
-      CategoryOrder.findOne({ configKey: 'main' }).lean(),
-      Subcategory.find({}).sort({ parentCategoryName: 1, sortOrder: 1 }).lean(),
-      SidebarSettings.findOne({ configKey: 'main' }).lean()
-    ]);
-
-    // 3. Build an override map keyed by category name.
-    const overrideMap = new Map();
-    (settings?.overrides || []).forEach((o) => {
-      overrideMap.set(o.categoryName, o);
-    });
-
-    // 4. Group subcategories by parent name.
-    const childrenByParent = new Map();
-    for (const sub of allSubs) {
-      if (!childrenByParent.has(sub.parentCategoryName)) {
-        childrenByParent.set(sub.parentCategoryName, []);
-      }
-      childrenByParent.get(sub.parentCategoryName).push({
-        _id: sub._id,
-        name: sub.name,
-        slug: sub.slug,
-        isVisible: sub.isVisible,
-        sortOrder: sub.sortOrder
-      });
-    }
-
-    // 5. Assemble the top-level list in admin-defined order from CategoryOrder,
-    //    filter by visibility, attach children.
-    const rawCategories = orderDoc?.categories || [];
-    const tree = rawCategories
-      .map((cat, idx) => {
-        const override = overrideMap.get(cat.name);
-        
-        // Gandhara Art is the site core category — never hide it by stale override
-        let showInSidebar = cat.isVisible !== false;
-        if (cat.name === 'Gandhara Art') {
-          showInSidebar = true;
-        } else if (override && typeof override.showInSidebar === 'boolean') {
-          showInSidebar = override.showInSidebar && (cat.isVisible !== false);
-        }
-
-        // CategoryOrder defines the authoritative sequence!
-        const sortOrder = idx;
-
-        // Subcategories: also check if any match parent with alternate name (e.g. Calligraphy vs Stone Calligraphy)
-        let subList = childrenByParent.get(cat.name) || [];
-        if (subList.length === 0 && cat.name === 'Stone Calligraphy') {
-          subList = childrenByParent.get('Calligraphy') || [];
-        } else if (subList.length === 0 && cat.name === 'Calligraphy') {
-          subList = childrenByParent.get('Stone Calligraphy') || [];
-        }
-
-        const children = subList
-          .filter((c) => c.isVisible !== false)
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-
-        return {
-          name: cat.name,
-          slug: slugify(cat.name),
-          isVisible: showInSidebar,
-          sortOrder,
-          children
-        };
-      })
-      .filter((c) => c.isVisible);
+    const { tree, totalSubcategories } = await buildCategoryTree();
 
     res.json({
       success: true,
       tree,
       meta: {
         totalTopLevel: tree.length,
-        totalSubcategories: allSubs.length
+        totalSubcategories
       }
     });
   } catch (err) {
@@ -482,6 +493,7 @@ const adminReorderSubcategories = async (req, res) => {
 module.exports = {
   listTopLevelCategories,
   getCategoryTree,
+  buildCategoryTree,
   getSubcategoriesOfCategory,
   adminListSubcategories,
   adminCreateSubcategory,

@@ -59,6 +59,12 @@ const authRoutes = require('./routes/authRoutes');
 const sitemapRoutes = require('./routes/sitemapRoutes');
 const bulkUploadRoutes = require('./routes/bulkUploadRoutes'); // NEW: Add bulk upload routes
 const categoryOrderRoutes = require('./routes/categoryOrderRoutes');
+// Unified navbar search: products + categories + Visit Taxila
+const searchRoutes = require('./routes/searchRoutes');
+// Home hero category cards
+const heroCardRoutes = require('./routes/heroCardRoutes');
+// Home heritage book (Taxila places)
+const heritageBookRoutes = require('./routes/heritageBookRoutes');
 // Section 3: category tree + sidebar settings (non-destructive additions)
 const subcategoryRoutesModule = require('./routes/subcategoryRoutes');
 const subcategoryRoutes = subcategoryRoutesModule;                // public router
@@ -134,6 +140,11 @@ console.log('Public master routes mounted at /api/masters (cached)');
 app.use('/api/category-order', apiCache(5 * 60 * 1000), categoryOrderRoutes);
 console.log('Public category order routes mounted at /api/category-order');
 
+// Unified search. Not wrapped in apiCache: its cache is keyed by URL and
+// unbounded, so free-text queries would grow it without limit.
+app.use('/api/search', searchRoutes);
+console.log('Public unified search routes mounted at /api/search');
+
 // Section 3: public category tree + subcategories (cached 5 min)
 app.use('/api/categories', apiCache(5 * 60 * 1000), subcategoryRoutes);
 console.log('Public category tree routes mounted at /api/categories');
@@ -146,6 +157,14 @@ console.log('Public sidebar settings route mounted at /api/sidebar-settings');
 // slides, about gallery, founder portrait, home product videos.
 app.use('/api/site-media', apiCache(5 * 60 * 1000), siteMediaRoutes);
 console.log('Public site media routes mounted at /api/site-media');
+
+// Home hero category cards (cached 5 min)
+app.use('/api/hero-cards', apiCache(5 * 60 * 1000), heroCardRoutes.publicRouter);
+console.log('Public hero card routes mounted at /api/hero-cards');
+
+// Home heritage book (cached 5 min)
+app.use('/api/heritage-book', apiCache(5 * 60 * 1000), heritageBookRoutes.publicRouter);
+console.log('Public heritage book routes mounted at /api/heritage-book');
 
 // Section 7: public theme overrides (read-only)
 app.use('/api/theme-settings', apiCache(5 * 60 * 1000), themeSettingsRoutes);
@@ -186,6 +205,14 @@ console.log('Protected admin sidebar settings routes mounted at /api/admin/sideb
 // Section 4: protected admin site media (upload/edit/reorder/delete)
 app.use('/api/admin/site-media', authMiddleware, siteMediaAdminRoutes);
 console.log('Protected admin site media routes mounted at /api/admin/site-media');
+
+// Protected admin hero cards (upload/edit/reorder/delete)
+app.use('/api/admin/hero-cards', authMiddleware, heroCardRoutes.adminRouter);
+console.log('Protected admin hero card routes mounted at /api/admin/hero-cards');
+
+// Protected admin heritage book (covers + pages)
+app.use('/api/admin/heritage-book', authMiddleware, heritageBookRoutes.adminRouter);
+console.log('Protected admin heritage book routes mounted at /api/admin/heritage-book');
 
 // Section 7: protected admin theme settings (update / reset)
 app.use('/api/admin/theme-settings', authMiddleware, themeSettingsAdminRoutes);

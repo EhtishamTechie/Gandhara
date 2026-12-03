@@ -23,6 +23,28 @@ async function ensureUniqueSlug(base) {
   return slug;
 }
 
+/**
+ * Reads the optional Visit Taxila page and place page fields into `out`;
+ * blank text clears a field.
+ */
+const readWalkFields = (body, out) => {
+  const limits = {
+    walkTitle: 40, tagline: 80, teaser: 140,
+    era: 60, visitHours: 60, entryFee: 40, distance: 60
+  };
+  Object.entries(limits).forEach(([key, max]) => {
+    if (body[key] !== undefined) out[key] = String(body[key]).trim().slice(0, max);
+  });
+  if (body.walkOrder !== undefined) {
+    const n = parseInt(body.walkOrder, 10);
+    out.walkOrder = Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  if (body.showOnWalk !== undefined) {
+    out.showOnWalk = !['false', '0', 'off', false, 0].includes(body.showOnWalk);
+  }
+  return out;
+};
+
 const addVisitPlace = async (req, res) => {
   try {
     const { name, description, tourCategory } = req.body;
@@ -47,7 +69,8 @@ const addVisitPlace = async (req, res) => {
       image: imagePath || '',
       video: videoPath || undefined,
       tourCategory: tourCategory || '',
-      slug
+      slug,
+      ...readWalkFields(req.body, {})
     });
 
     const savedPlace = await newPlace.save();
@@ -126,6 +149,7 @@ const updateVisitPlace = async (req, res) => {
     place.name = name || place.name;
     place.description = description || place.description;
     if (tourCategory !== undefined) place.tourCategory = tourCategory;
+    Object.assign(place, readWalkFields(req.body, {}));
 
     if (imageFile) {
       if (place.image && fs.existsSync(place.image)) {

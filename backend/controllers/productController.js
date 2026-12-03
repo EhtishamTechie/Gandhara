@@ -10,6 +10,8 @@ const addProduct = async (req, res) => {
   try {
     console.log('=== ADD PRODUCT REQUEST ===');
     console.log('Request body:', req.body);
+    const ratingFields = {};
+    readRating(req.body, ratingFields);
     console.log('File:', req.file ? req.file.originalname : 'No file');
     
     const { 
@@ -62,7 +64,8 @@ const addProduct = async (req, res) => {
       shortDescription: shortDescription?.trim(),
       // Featured spotlight controls
       featuredUntil: featuredUntil ? new Date(featuredUntil) : null,
-      isSoldOut: String(isSoldOut).toLowerCase() === 'true'
+      isSoldOut: String(isSoldOut).toLowerCase() === 'true',
+      ...ratingFields
     };
 
     // Auto-register subcategory in Subcategory collection if given
@@ -139,6 +142,19 @@ const addProduct = async (req, res) => {
     res.status(500).json(errorResponse);
   }
 };
+/** Rating fields from a form body: blank clears the rating. */
+const readRating = (body, out) => {
+  if (typeof body.rating !== 'undefined') {
+    const value = String(body.rating).trim();
+    const n = Number(value);
+    out.rating = value === '' || !Number.isFinite(n) ? null : Math.min(5, Math.max(0, Math.round(n * 10) / 10));
+  }
+  if (typeof body.reviewCount !== 'undefined') {
+    const n = parseInt(body.reviewCount, 10);
+    out.reviewCount = Number.isFinite(n) && n > 0 ? n : 0;
+  }
+};
+
 const getProductsByCategory = async (req, res) => {
   try {
     const categoryName = req.params.categoryName.replace(/-/g, " ");
@@ -210,12 +226,12 @@ const getProductsByCategory = async (req, res) => {
     // Run queries in parallel for better performance
     const [products, total] = await Promise.all([
       Product.find(query)
-        .select('title slug image images categories price seoTitle seoDescription imageAlt shortDescription createdAt featuredUntil isSoldOut soldOutAt')
-        .sort({ createdAt: -1 })
+        .select('title slug image images categories price seoTitle seoDescription imageAlt shortDescription createdAt featuredUntil isSoldOut soldOutAt rating reviewCount')
+        .sort(SORTS[req.query.sort] || SORTS.newest)
         .skip(skip)
         .limit(limit)
         .lean(),
-      
+
       Product.countDocuments(query)
     ]);
 
@@ -244,6 +260,13 @@ const getProductsByCategory = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+const SORTS = {
+  newest: { createdAt: -1, _id: -1 },
+  rating: { rating: -1, reviewCount: -1, createdAt: -1, _id: -1 },
+  'price-asc': { price: 1, createdAt: -1, _id: -1 },
+  'price-desc': { price: -1, createdAt: -1, _id: -1 }
+};
+
 // Get all products (optimized for large datasets)
 const getAllProducts = async (req, res) => {
   try {
@@ -272,28 +295,40 @@ const getAllProducts = async (req, res) => {
       ];
     }
 
-    // Apply category filter
+    // Apply category filter: one name, or several separated by "|" (any of them)
     if (categoryFilter && categoryFilter !== 'all') {
-      query.categories = categoryFilter;
+      const names = categoryFilter.split('|').map((c) => c.trim()).filter(Boolean);
+      query.categories = names.length > 1 ? { $in: names } : names[0];
     }
 
     // Apply subcategory filter
     if (subcategoryFilter && subcategoryFilter !== 'all') {
-      const subRegex = new RegExp(`^${subcategoryFilter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const subRegex = new RegExp(`^${escape(subcategoryFilter)}$`, 'i');
+      // Same matching as the category pages: few products are tagged with a
+      // subcategory, so its words are also looked for in titles and keywords
+      // ("Buddha Sculptures" -> "Buddha", "Sculpture").
+      const words = subcategoryFilter
+        .split(/\s+/)
+        .map((w) => w.replace(/(es|s)$/i, ''))
+        .filter((w) => w.length >= 3)
+        .map((w) => new RegExp(`\\b${escape(w)}`, 'i'));
       query.$and = query.$and || [];
       query.$and.push({
         $or: [
           { subcategory: subRegex },
           { categories: subRegex },
-          { keywords: subRegex }
+          { keywords: subRegex },
+          ...words.map((r) => ({ title: r })),
+          ...words.map((r) => ({ keywords: r }))
         ]
       });
     }
 
     const [products, total] = await Promise.all([
       Product.find(query)
-        .select('title slug image images categories subcategory price keywords description seoTitle seoDescription imageAlt shortDescription isActive createdAt featuredUntil isSoldOut soldOutAt')
-        .sort({ createdAt: -1 })
+        .select('title slug image images categories subcategory price keywords description seoTitle seoDescription imageAlt shortDescription isActive createdAt featuredUntil isSoldOut soldOutAt rating reviewCount')
+        .sort(SORTS[req.query.sort] || SORTS.newest)
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -454,6 +489,8 @@ const updateProduct = async (req, res) => {
         }
       }
     }
+
+    readRating(req.body, updatedFields);
 
     if (typeof isSoldOut !== 'undefined') {
       const nextSold = String(isSoldOut).toLowerCase() === 'true';

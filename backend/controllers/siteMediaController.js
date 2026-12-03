@@ -131,6 +131,36 @@ const SEED_SLOTS = [
     }))
   },
   {
+    slotKey: 'home.tourgallery',
+    label: 'Home — Tourists Gallery',
+    description:
+      'Photos of visitors at the Taxila heritage sites, shown as two film strips on the home page. The first half of the photos fills the top strip, the rest the bottom strip.',
+    allowedTypes: ['image'],
+    maxItems: 40,
+    items: [
+      ['Cultural_Event_Taxila', 'Cultural event at Taxila'],
+      ['Delegation_Group_Tour', 'Delegation group tour'],
+      ['Dharmarajeka_Group_Tour', 'Group tour at Dharmarajika'],
+      ['Dharmarajeka_Visit_Group', 'Visitors at Dharmarajika'],
+      ['Event_group_picture', 'Group heritage event'],
+      ['Group_Delegation_Visit', 'Delegation visit'],
+      ['Jullian_Group_Tour', 'Group tour at Jaulian'],
+      ['Jullian_Group_Tour_2', 'Visitors at Jaulian'],
+      ['Sirkap_Group_Tour', 'Group tour at Sirkap'],
+      ['Sirkap_Group_Visit', 'Visitors at Sirkap'],
+      ['Taxila_Museum_Group_Tour', 'Group tour at Taxila Museum'],
+      ['Taxila_Museum_Group_Visit', 'Visitors at Taxila Museum'],
+      ['Taxila_Museum_Tour_2', 'Taxila Museum tour']
+    ].map(([file, caption], idx) => ({
+      url: `/TourImages/${file}.jpg`,
+      type: 'image',
+      caption,
+      alt: caption,
+      isActive: true,
+      sortOrder: idx
+    }))
+  },
+  {
     slotKey: 'about.gallery',
     label: 'About Page — Gallery',
     description: 'Image gallery carousel on the About page.',
