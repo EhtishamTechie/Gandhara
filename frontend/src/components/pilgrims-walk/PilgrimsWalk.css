@@ -1,0 +1,332 @@
+/* ============================================================
+ * The Pilgrim's Walk: one Taxila place per screen.
+ * Scenes stick under the navbar and the next one slides over.
+ * Only transform and opacity change while scrolling.
+ * ============================================================ */
+
+.pw {
+  /* Keeps the rail and scenes below the navbar's menus */
+  isolation: isolate;
+  --pw-h: calc(100svh - var(--site-header-height, 0px));
+  --pw-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --pw-cream: #f3ead8;
+  position: relative;
+  background: var(--color-bg-primary);
+  color: var(--pw-cream);
+}
+
+.pw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --- Scene --------------------------------------------------------------- */
+.pw-scene {
+  position: sticky;
+  top: var(--site-header-height, 0px);
+  height: var(--pw-h);
+  min-height: 26rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-bg-primary);
+  /* Depth where a rising scene meets the one beneath */
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Taller than the scene so the photo can drift without showing an edge
+   (matches DRIFT_IN / DRIFT_OUT in PilgrimsWalk.jsx). */
+.pw-media {
+  position: absolute;
+  inset: -10% 0 auto;
+  height: 130%;
+  transform-origin: 50% 40%;
+}
+.pw-scene.is-near .pw-media { will-change: transform; }
+.pw-media img,
+.pw-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Readable words on any photo: navy from the left, and from below on phones */
+.pw-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 14, 28, 0.88) 0%, rgba(10, 14, 28, 0.55) 34%, rgba(10, 14, 28, 0) 62%),
+    linear-gradient(0deg, rgba(10, 14, 28, 0.55) 0%, rgba(10, 14, 28, 0) 30%);
+}
+@media (max-width: 767px) {
+  .pw-veil {
+    background:
+      linear-gradient(0deg, rgba(10, 14, 28, 0.94) 0%, rgba(10, 14, 28, 0.7) 34%, rgba(10, 14, 28, 0) 64%),
+      linear-gradient(180deg, rgba(10, 14, 28, 0.35) 0%, rgba(10, 14, 28, 0) 18%);
+  }
+}
+
+/* Darkens a scene as the next one covers it (opacity set while scrolling) */
+.pw-shade {
+  position: absolute;
+  inset: 0;
+  background: #05070f;
+  opacity: 0;
+  pointer-events: none;
+}
+.pw-scene.is-near .pw-shade { will-change: opacity; }
+
+/* --- Words ---------------------------------------------------------------- */
+.pw-copy {
+  position: absolute;
+  z-index: 2;
+  left: clamp(4.25rem, 9vw, 9rem);
+  top: 50%;
+  width: min(32rem, calc(100% - 6rem));
+  transform: translateY(-50%);
+}
+@media (max-width: 767px) {
+  .pw-copy {
+    left: 3rem;
+    right: 1.25rem;
+    top: auto;
+    bottom: 2.75rem;
+    width: auto;
+    transform: none;
+  }
+}
+
+.pw-title {
+  margin: 0;
+  font-family: var(--pw-serif);
+  font-size: clamp(3rem, 7.5vw, 6.25rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  color: var(--pw-cream);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+  text-wrap: balance;
+}
+.pw-title.is-long { font-size: clamp(2.25rem, 5vw, 4.25rem); line-height: 1.04; }
+.pw-title a { color: inherit; }
+.pw-title a:hover { color: var(--color-accent-gold-soft); }
+.pw-title a:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 4px; }
+
+.pw-tagline {
+  margin: 0.625rem 0 0;
+  font-family: var(--pw-serif);
+  font-size: clamp(1.25rem, 2.3vw, 2rem);
+  font-style: italic;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--pw-cream) 92%, transparent);
+}
+
+.pw-rule {
+  display: block;
+  width: 3.5rem;
+  height: 1px;
+  margin: 1.125rem 0 1rem;
+  background: var(--color-accent-gold);
+  transform-origin: left;
+}
+
+.pw-teaser {
+  max-width: 24rem;
+  margin: 0;
+  font-family: var(--pw-serif);
+  font-size: clamp(1rem, 1.35vw, 1.1875rem);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--pw-cream) 86%, transparent);
+}
+
+.pw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.5rem;
+}
+.pw-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-family: var(--pw-serif);
+  font-size: 1.0625rem;
+  color: var(--pw-cream);
+  cursor: pointer;
+}
+.pw-link svg { width: 1.0625rem; height: 1.0625rem; color: var(--color-accent-gold); transition: transform 0.25s ease; }
+.pw-link:hover { color: var(--color-accent-gold-soft); }
+.pw-link:hover svg { transform: translateX(3px); }
+.pw-link.is-quiet { font-size: 0.9375rem; color: color-mix(in srgb, var(--pw-cream) 75%, transparent); }
+.pw-link.is-quiet:hover svg { transform: none; }
+.pw-link:focus-visible,
+.pw-cue:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
+
+/* Words rise in when their scene arrives, and settle back when it leaves */
+.pw-title, .pw-tagline, .pw-rule, .pw-teaser, .pw-actions {
+  opacity: 0;
+  transform: translate3d(0, 1.25rem, 0);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pw-rule { transform: scaleX(0); }
+.pw-scene.is-active .pw-title,
+.pw-scene.is-active .pw-tagline,
+.pw-scene.is-active .pw-teaser,
+.pw-scene.is-active .pw-actions { opacity: 1; transform: none; }
+.pw-scene.is-active .pw-rule { opacity: 1; transform: scaleX(1); }
+.pw-scene.is-active .pw-tagline { transition-delay: 0.08s; }
+.pw-scene.is-active .pw-rule { transition-delay: 0.16s; }
+.pw-scene.is-active .pw-teaser { transition-delay: 0.22s; }
+.pw-scene.is-active .pw-actions { transition-delay: 0.3s; }
+
+/* "Explore the journey" on the first scene */
+.pw-cue {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 1.25rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  font-family: var(--pw-serif);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--pw-cream) 80%, transparent);
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: opacity 0.4s ease;
+}
+.pw-cue svg { width: 1.125rem; height: 1.125rem; color: var(--color-accent-gold); animation: pw-nudge 2.2s ease-in-out infinite; }
+.pw-cue:hover { color: var(--color-accent-gold-soft); }
+.pw-scene:not(.is-active) .pw-cue { opacity: 0; pointer-events: none; }
+@keyframes pw-nudge { 50% { transform: translateY(4px); } }
+@media (max-width: 767px) { .pw-cue { display: none; } }
+
+/* --- Rail of places ----------------------------------------------------------- */
+.pw-rail-track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  width: 0;
+  pointer-events: none;
+}
+.pw-rail {
+  position: sticky;
+  top: var(--site-header-height, 0px);
+  display: flex;
+  align-items: center;
+  width: 4rem;
+  height: var(--pw-h);
+  min-height: 26rem;
+  padding-left: clamp(1.25rem, 2.4vw, 2.25rem);
+}
+@media (max-width: 767px) { .pw-rail { width: 2.5rem; padding-left: 1rem; } }
+
+.pw-rail-dots { position: relative; }
+.pw-rail ol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 2.6vh, 1.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pw-rail-line {
+  position: absolute;
+  left: calc(0.375rem - 0.5px);
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 1px;
+  background: color-mix(in srgb, var(--color-accent-gold) 30%, transparent);
+}
+.pw-rail-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent-gold);
+  transform: scaleY(0);
+  transform-origin: top;
+  will-change: transform;
+}
+
+.pw-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* A larger invisible target for fingers */
+.pw-dot::before { content: ''; position: absolute; inset: -0.5rem; }
+.pw-dot::after {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent-gold) 55%, #0a0e1c);
+  transition: transform 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
+}
+.pw-dot.is-past::after { background: var(--color-accent-gold); }
+.pw-dot.is-active::after {
+  background: var(--color-accent-gold);
+  transform: scale(1.35);
+  box-shadow: 0 0 0 4px rgba(10, 14, 28, 0.9), 0 0 0 5.5px var(--color-accent-gold), 0 0 16px 4px color-mix(in srgb, var(--color-accent-gold) 55%, transparent);
+}
+.pw-dot:hover::after { background: var(--color-accent-gold-soft); }
+.pw-dot:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 4px; border-radius: 50%; }
+
+.pw-dot-label {
+  position: absolute;
+  left: 1.5rem;
+  top: 50%;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: rgba(10, 14, 28, 0.85);
+  font-family: var(--pw-serif);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--pw-cream);
+  opacity: 0;
+  transform: translate(-0.25rem, -50%);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .pw-dot:hover .pw-dot-label,
+  .pw-dot:focus-visible .pw-dot-label { opacity: 1; transform: translate(0, -50%); }
+}
+
+/* --- Loading / empty ---------------------------------------------------------- */
+.pw-placeholder.is-loading {
+  background: linear-gradient(100deg, var(--color-bg-primary) 30%, var(--color-bg-secondary) 50%, var(--color-bg-primary) 70%) 0 0 / 250% 100%;
+  animation: pw-shimmer 1.4s linear infinite;
+}
+@keyframes pw-shimmer { to { background-position: -150% 0; } }
+.pw-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 100%;
+  font-family: var(--pw-serif);
+  font-size: 1.125rem;
+  text-align: center;
+}
+.pw-state p { margin: 0; }
+
+/* --- Reduced motion: the same pages, without movement ------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .pw-title, .pw-tagline, .pw-rule, .pw-teaser, .pw-actions { transition: none; }
+  .pw-cue svg, .pw-placeholder.is-loading { animation: none; }
+  .pw-media, .pw-shade, .pw-rail-fill { will-change: auto; }
+}

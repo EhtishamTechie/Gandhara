@@ -139,7 +139,7 @@ const TourDetail = () => {
           <Breadcrumbs items={breadcrumbItems} />
 
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-            <div className="lg:sticky lg:top-8 lg:self-start space-y-4">
+            <div className="lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:self-start space-y-4">
               <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl bg-[#1E293B]">
                 {showVideoOnly ? (
                   <video
