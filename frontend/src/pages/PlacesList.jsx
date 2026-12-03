@@ -24,6 +24,15 @@ const PlacesList = () => {
     name: "",
     description: "",
     tourCategory: "",
+    walkTitle: "",
+    tagline: "",
+    teaser: "",
+    walkOrder: "",
+    showOnWalk: true,
+    era: "",
+    visitHours: "",
+    entryFee: "",
+    distance: "",
     image: null,
     imagePreview: null
   });
@@ -135,6 +144,15 @@ const PlacesList = () => {
       name: place.name || "",
       description: place.description || "",
       tourCategory: place.tourCategory || "",
+      walkTitle: place.walkTitle || "",
+      tagline: place.tagline || "",
+      teaser: place.teaser || "",
+      walkOrder: place.walkOrder ?? "",
+      showOnWalk: place.showOnWalk !== false,
+      era: place.era || "",
+      visitHours: place.visitHours || "",
+      entryFee: place.entryFee || "",
+      distance: place.distance || "",
       image: null,
       imagePreview: place.image ? getImageUrl(place.image) : null
     });
@@ -174,6 +192,7 @@ const PlacesList = () => {
       formData.append("name", editForm.name);
       formData.append("description", editForm.description);
       formData.append("tourCategory", editForm.tourCategory);
+      ["walkTitle", "tagline", "teaser", "walkOrder", "showOnWalk", "era", "visitHours", "entryFee", "distance"].forEach((key) => formData.append(key, editForm[key]));
       
       if (editForm.image) {
         formData.append("image", editForm.image);
@@ -208,6 +227,15 @@ const PlacesList = () => {
       name: "",
       description: "",
       tourCategory: "",
+      walkTitle: "",
+      tagline: "",
+      teaser: "",
+      walkOrder: "",
+      showOnWalk: true,
+      era: "",
+      visitHours: "",
+      entryFee: "",
+      distance: "",
       image: null,
       imagePreview: null
     });
@@ -305,6 +333,13 @@ const PlacesList = () => {
                     e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGRkIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlPC90ZXh0Pjwvc3ZnPg==';
                   }}
                 />
+                {place.showOnWalk === false && (
+                  <div className="absolute top-2 right-2">
+                    <span className="inline-block text-xs px-2 py-1 rounded-full font-medium bg-stone-800/85 text-white" title="Not shown on the Visit Taxila page">
+                      Hidden from Visit Taxila
+                    </span>
+                  </div>
+                )}
                 {place.tourCategory && (
                   <div className="absolute top-2 left-2">
                     <span className={`inline-block text-xs px-2 py-1 rounded-full font-medium ${getCategoryColor(place.tourCategory)}`}>
@@ -427,7 +462,6 @@ const PlacesList = () => {
                       value={editForm.tourCategory}
                       onChange={(e) => handleEditFormChange('tourCategory', e.target.value)}
                       className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
-                      required
                     >
                       <option value="">Select Category</option>
                       {tourCategoriesList.map((category) => (
@@ -447,6 +481,108 @@ const PlacesList = () => {
                       placeholder="Describe this tour place..."
                     />
                   </div>
+
+                  {/* Visit Taxila page (optional) */}
+                  <fieldset className="rounded-md border border-stone-200 p-3 space-y-3">
+                    <legend className="px-1 text-sm font-semibold text-stone-800">Visit Taxila page (optional)</legend>
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editForm.showOnWalk}
+                        onChange={(e) => handleEditFormChange('showOnWalk', e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-stone-300 text-teal-600 focus:ring-teal-500"
+                      />
+                      <span className="text-sm text-stone-700">
+                        Show on the Visit Taxila page
+                        <span className="block text-xs text-stone-500">Untick to hide it there. The place&apos;s own page stays available.</span>
+                      </span>
+                    </label>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Short name</label>
+                      <input
+                        type="text" maxLength={40}
+                        value={editForm.walkTitle}
+                        onChange={(e) => handleEditFormChange('walkTitle', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., Sirkap"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Tagline</label>
+                      <input
+                        type="text" maxLength={80}
+                        value={editForm.tagline}
+                        onChange={(e) => handleEditFormChange('tagline', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., Where East meets West"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">One short line</label>
+                      <input
+                        type="text" maxLength={140}
+                        value={editForm.teaser}
+                        onChange={(e) => handleEditFormChange('teaser', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., A city of culture, trade and timeless beauty."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Position on the page</label>
+                      <input
+                        type="number" min={0}
+                        value={editForm.walkOrder}
+                        onChange={(e) => handleEditFormChange('walkOrder', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., 1 (empty = last)"
+                      />
+                    </div>
+                  </fieldset>
+
+                  {/* Place page (optional) */}
+                  <fieldset className="rounded-md border border-stone-200 p-3 space-y-3">
+                    <legend className="px-1 text-sm font-semibold text-stone-800">Place page (optional)</legend>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Era</label>
+                      <input
+                        type="text" maxLength={60}
+                        value={editForm.era}
+                        onChange={(e) => handleEditFormChange('era', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., 2nd Century CE"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Opening hours</label>
+                      <input
+                        type="text" maxLength={60}
+                        value={editForm.visitHours}
+                        onChange={(e) => handleEditFormChange('visitHours', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., 9:00 AM – 5:00 PM"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Entry fee</label>
+                      <input
+                        type="text" maxLength={40}
+                        value={editForm.entryFee}
+                        onChange={(e) => handleEditFormChange('entryFee', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., PKR 200"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-stone-700 mb-1">Distance</label>
+                      <input
+                        type="text" maxLength={60}
+                        value={editForm.distance}
+                        onChange={(e) => handleEditFormChange('distance', e.target.value)}
+                        className="block w-full rounded-md border-stone-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:text-sm py-2 px-3"
+                        placeholder="e.g., 1.2 km from Taxila Museum"
+                      />
+                    </div>
+                  </fieldset>
                 </div>
 
                 <div className="space-y-4">

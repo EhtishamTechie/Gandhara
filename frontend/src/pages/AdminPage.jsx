@@ -14,7 +14,9 @@ import {
   PhotoIcon,
   RectangleStackIcon,
   SwatchIcon,
-  EnvelopeIcon
+  EnvelopeIcon,
+  ViewColumnsIcon,
+  BookOpenIcon
 } from '@heroicons/react/20/solid';
 
 // Import components
@@ -26,6 +28,8 @@ import AddMaster from './AddMaster';
 import MastersList from './MastersList';
 import DashboardHome from './DashboardHome';
 import CategoryOrderManager from './CategoryOrderManager';
+import HeroCardsManager from './HeroCardsManager';
+import HeritageBookManager from './HeritageBookManager';
 import SiteMediaManager from './SiteMediaManager';
 import SidebarCategoriesManager from './SidebarCategoriesManager';
 import ThemeSettingsManager from './ThemeSettingsManager';
@@ -60,6 +64,18 @@ const AdminPage = () => {
       name: 'Category Order', 
       icon: QueueListIcon, 
       description: 'Reorder categories display' 
+    },
+    {
+      id: 'hero-cards',
+      name: 'Hero Cards',
+      icon: ViewColumnsIcon,
+      description: 'Category cards on the home page'
+    },
+    {
+      id: 'heritage-book',
+      name: 'Heritage Book',
+      icon: BookOpenIcon,
+      description: 'Taxila places book on the home page'
     },
     {
       id: 'site-media',
@@ -121,6 +137,10 @@ const AdminPage = () => {
         return <ProductList />;
       case 'category-order':
         return <CategoryOrderManager />;
+      case 'hero-cards':
+        return <HeroCardsManager />;
+      case 'heritage-book':
+        return <HeritageBookManager />;
       case 'site-media':
         return <SiteMediaManager />;
       case 'sidebar-categories':
@@ -228,7 +248,7 @@ const AdminPage = () => {
       {/* Main content */}
       <div className="flex-1 lg:ml-64 h-screen overflow-y-auto flex flex-col relative" id="admin-main-scroll">
         {/* Top bar */}
-        <div className="sticky top-0 z-30 flex h-16 items-center gap-x-4 border-b border-stone-200 bg-white px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
+        <div className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-x-4 border-b border-stone-200 bg-white px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
           <button
             type="button"
             className="-m-2.5 p-2.5 text-stone-700 lg:hidden"

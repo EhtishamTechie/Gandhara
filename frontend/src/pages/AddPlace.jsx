@@ -255,6 +255,13 @@ const AddPlace = () => {
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [mediaType, setMediaType] = useState("image"); // "image" or "video"
+  // Pilgrim's Walk (Visit Taxila page): all optional
+  const emptyWalk = {
+    walkTitle: "", tagline: "", teaser: "", walkOrder: "", showOnWalk: true,
+    era: "", visitHours: "", entryFee: "", distance: ""
+  };
+  const [walk, setWalk] = useState(emptyWalk);
+  const setWalkField = (key) => (e) => setWalk((w) => ({ ...w, [key]: e.target.value }));
 
   // Tour categories for visit places
   const tourCategoriesList = [
@@ -272,6 +279,7 @@ const AddPlace = () => {
     setEditingVisitId(null);
     setUploadProgress(0);
     setMediaType("image");
+    setWalk(emptyWalk);
   };
 
   const handleImageChange = (e) => {
@@ -345,6 +353,7 @@ const AddPlace = () => {
     formData.append('description', placeDescription);
     formData.append('tourCategory', tourCategory);
     formData.append('mediaType', mediaType);
+    Object.entries(walk).forEach(([key, value]) => formData.append(key, value));
 
     if (placeImage) formData.append('image', placeImage);
     if (placeVideo) formData.append('video', placeVideo);
@@ -463,9 +472,73 @@ const AddPlace = () => {
               value={placeDescription} 
               onChange={(e) => setPlaceDescription(e.target.value)} 
               className={`${inputClass} min-h-[150px] resize-none`} 
-              required 
+              required
             />
           </div>
+
+          {/* Pilgrim's Walk (Visit Taxila page) */}
+          <fieldset className="rounded-md border border-stone-200 p-4 space-y-4">
+            <legend className="px-1 text-sm font-semibold text-stone-800">Visit Taxila page (optional)</legend>
+            <p className="text-xs text-stone-500 -mt-2">
+              Shown over the full-screen photo. Leave empty to use the place name and the start of the description.
+            </p>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={walk.showOnWalk}
+                onChange={(e) => setWalk((w) => ({ ...w, showOnWalk: e.target.checked }))}
+                className="mt-0.5 h-4 w-4 rounded border-stone-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span className="text-sm text-stone-700">
+                Show on the Visit Taxila page
+                <span className="block text-xs text-stone-500">Untick to hide it there. The place&apos;s own page stays available.</span>
+              </span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="walkTitle" className={labelClass}>Short name</label>
+                <input id="walkTitle" type="text" maxLength={40} placeholder="e.g., Sirkap" value={walk.walkTitle} onChange={setWalkField('walkTitle')} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="walkOrder" className={labelClass}>Position on the page</label>
+                <input id="walkOrder" type="number" min={0} placeholder="e.g., 1 (empty = last)" value={walk.walkOrder} onChange={setWalkField('walkOrder')} className={inputClass} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="tagline" className={labelClass}>Tagline</label>
+              <input id="tagline" type="text" maxLength={80} placeholder="e.g., Where East meets West" value={walk.tagline} onChange={setWalkField('tagline')} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="teaser" className={labelClass}>One short line</label>
+              <input id="teaser" type="text" maxLength={140} placeholder="e.g., A city of culture, trade and timeless beauty." value={walk.teaser} onChange={setWalkField('teaser')} className={inputClass} />
+            </div>
+          </fieldset>
+
+          {/* Place page: plaque and "Know Before You Go" */}
+          <fieldset className="rounded-md border border-stone-200 p-4 space-y-4">
+            <legend className="px-1 text-sm font-semibold text-stone-800">Place page (optional)</legend>
+            <p className="text-xs text-stone-500 -mt-2">
+              Era appears on the stone plaque; the rest under &quot;Know Before You Go&quot;. Empty rows are not shown.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="era" className={labelClass}>Era</label>
+                <input id="era" type="text" maxLength={60} placeholder="e.g., 2nd Century CE" value={walk.era} onChange={setWalkField('era')} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="visitHours" className={labelClass}>Opening hours</label>
+                <input id="visitHours" type="text" maxLength={60} placeholder="e.g., 9:00 AM – 5:00 PM" value={walk.visitHours} onChange={setWalkField('visitHours')} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="entryFee" className={labelClass}>Entry fee</label>
+                <input id="entryFee" type="text" maxLength={40} placeholder="e.g., PKR 200" value={walk.entryFee} onChange={setWalkField('entryFee')} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="distance" className={labelClass}>Distance</label>
+                <input id="distance" type="text" maxLength={60} placeholder="e.g., 1.2 km from Taxila Museum" value={walk.distance} onChange={setWalkField('distance')} className={inputClass} />
+              </div>
+            </div>
+          </fieldset>
 
           {/* Media Type Selection */}
           <div>

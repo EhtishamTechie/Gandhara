@@ -61,6 +61,8 @@ const ProductList = () => {
     // Featured spotlight controls
     featuredUntil: "",
     isSoldOut: false,
+    rating: "",
+    reviewCount: "",
     image: null,
     imagePreview: null
   });
@@ -237,6 +239,8 @@ const ProductList = () => {
       subcategory: product.subcategory || "",
       featuredUntil: product.featuredUntil ? new Date(product.featuredUntil).toISOString().slice(0, 16) : "",
       isSoldOut: Boolean(product.isSoldOut),
+      rating: product.rating ?? "",
+      reviewCount: product.reviewCount ? String(product.reviewCount) : "",
       image: null,
       imagePreview: resolveProductImage(product)
     });
@@ -361,6 +365,8 @@ const ProductList = () => {
       // Featured spotlight controls
       formData.append("featuredUntil", editForm.featuredUntil ? new Date(editForm.featuredUntil).toISOString() : '');
       formData.append("isSoldOut", String(Boolean(editForm.isSoldOut)));
+      formData.append("rating", editForm.rating === "" || editForm.rating == null ? "" : String(editForm.rating));
+      formData.append("reviewCount", editForm.reviewCount || "0");
 
       // Use rotated image if available, otherwise use original
       const imageToUpload = rotatedImageBlob || editForm.image;
@@ -386,7 +392,9 @@ const ProductList = () => {
           description: editForm.description,
           keywords: processedKeywords,
           isSoldOut: Boolean(editForm.isSoldOut),
-          featuredUntil: editForm.featuredUntil || null
+          featuredUntil: editForm.featuredUntil || null,
+          rating: editForm.rating === "" ? null : Number(editForm.rating),
+          reviewCount: Number(editForm.reviewCount) || 0
         };
 
         // Update product in-place so no refetching or filter resetting occurs!
@@ -416,6 +424,8 @@ const ProductList = () => {
       price: "",
       categories: [],
       featuredUntil: "",
+      rating: "",
+      reviewCount: "",
       isSoldOut: false,
       image: null,
       imagePreview: null
@@ -907,6 +917,40 @@ const ProductList = () => {
                             step="0.01"
                           />
                         </div>
+                      </div>
+
+                      {/* Rating, from real customer feedback */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="edit-rating" className="block text-sm font-medium text-slate-700 mb-2">Rating (0–5)</label>
+                          <input
+                            id="edit-rating"
+                            type="number"
+                            value={editForm.rating}
+                            onChange={(e) => handleEditFormChange('rating', e.target.value)}
+                            className="block w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-3 px-4"
+                            placeholder="e.g. 4.6"
+                            min="0"
+                            max="5"
+                            step="0.1"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="edit-reviews" className="block text-sm font-medium text-slate-700 mb-2">Number of reviews</label>
+                          <input
+                            id="edit-reviews"
+                            type="number"
+                            value={editForm.reviewCount}
+                            onChange={(e) => handleEditFormChange('reviewCount', e.target.value)}
+                            className="block w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-3 px-4"
+                            placeholder="e.g. 27"
+                            min="0"
+                            step="1"
+                          />
+                        </div>
+                        <p className="col-span-2 text-xs text-slate-500">
+                          Enter only ratings from real customer feedback. Leave the rating blank to hide stars on this product.
+                        </p>
                       </div>
 
                       {/* Keywords */}

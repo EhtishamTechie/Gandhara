@@ -11,6 +11,8 @@ const AddProduct = () => {
   const [keywords, setKeywords] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [rating, setRating] = useState("");
+  const [reviewCount, setReviewCount] = useState("");
   const [categories, setCategories] = useState([]);
   const [subcategory, setSubcategory] = useState("");
   const [image, setImage] = useState(null);
@@ -93,6 +95,8 @@ const AddProduct = () => {
     setKeywords("");
     setDescription("");
     setPrice("");
+    setRating("");
+    setReviewCount("");
     setCategories([]);
     setSubcategory("");
     setImage(null);
@@ -268,6 +272,8 @@ const AddProduct = () => {
     // Home Featured spotlight controls
     formData.append("featuredUntil", featuredUntil ? new Date(featuredUntil).toISOString() : '');
     formData.append("isSoldOut", String(Boolean(isSoldOut)));
+    formData.append("rating", rating);
+    formData.append("reviewCount", reviewCount || "0");
 
     // Use rotated image if available, otherwise use original
     const imageToUpload = rotatedImageBlob || image;
@@ -436,6 +442,17 @@ const AddProduct = () => {
                 min="0"
                 step="0.01"
               />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="rating" className={labelClass}>Rating <span className="text-xs text-stone-500">(0–5, optional)</span></label>
+                <input type="number" id="rating" placeholder="e.g., 4.6" value={rating} onChange={(e) => setRating(e.target.value)} className={inputClass} min="0" max="5" step="0.1" />
+              </div>
+              <div>
+                <label htmlFor="reviewCount" className={labelClass}>Reviews</label>
+                <input type="number" id="reviewCount" placeholder="e.g., 27" value={reviewCount} onChange={(e) => setReviewCount(e.target.value)} className={inputClass} min="0" step="1" />
+              </div>
+              <p className="col-span-2 text-xs text-stone-500">Only from real customer feedback. Blank hides the stars.</p>
             </div>
             <div>
               <label htmlFor="keywords" className={labelClass}>
