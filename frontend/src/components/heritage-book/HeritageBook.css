@@ -1,0 +1,422 @@
+/* ============================================================
+ * Heritage book. Navy / gold / Palatino; colours are theme tokens.
+ *
+ *   --hb-page    width of one page (3:4 portrait). The book is always
+ *                an open two-page spread, so it is 2 × --hb-page wide.
+ *   --hb-strip   a turning page is drawn as 8 strips so it can bend.
+ * ============================================================ */
+
+.hb {
+  --hb-page: max(13rem, min(28rem, calc((100vw - 11rem) / 2), calc((100svh - var(--site-header-height) - 10rem) * 0.75)));
+  --hb-strip: calc(var(--hb-page) / 8);
+  --hb-paper: var(--color-text-primary);
+  --hb-ink: var(--color-bg-secondary);
+  --hb-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+
+  position: relative;
+  padding: clamp(1rem, 2vw, 1.75rem) 0.625rem clamp(1rem, 2vw, 1.5rem);
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 55%, color-mix(in srgb, var(--color-accent-gold) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-bg-primary), var(--color-bg-secondary) 55%, var(--color-bg-primary));
+}
+/* Phones: the spread uses the full width; arrows sit below the book */
+@media (max-width: 767px) {
+  .hb { --hb-page: min(calc((100vw - 1.25rem) / 2), calc((100svh - var(--site-header-height) - 14rem) * 0.75)); }
+}
+
+.hb-head { text-align: center; }
+.hb-kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent-gold);
+}
+.hb-title {
+  margin: 0;
+  font-family: var(--hb-serif);
+  font-size: clamp(1.625rem, 3.2vw, 2.625rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* --- Stage and book ------------------------------------------- */
+.hb-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-top: clamp(1.25rem, 2.4vw, 2rem);   /* room for a page lifting as it turns */
+  touch-action: pan-y;
+}
+@media (max-width: 767px) { .hb-stage { padding-bottom: 4rem; } }
+
+.hb-book {
+  position: relative;
+  width: calc(var(--hb-page) * 2);
+  height: calc(var(--hb-page) * 4 / 3);
+  perspective: calc(var(--hb-page) * 6);
+  transition: transform 1s cubic-bezier(0.37, 0, 0.63, 1);
+  user-select: none;
+}
+/* Closed: the cover (right half of the spread) moves to the centre */
+.hb-stage.is-closed .hb-book { transform: translateX(-25%); }
+
+.hb-book.is-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 50%;
+  border-radius: 3px 8px 8px 3px;
+  background: var(--color-bg-card);
+  animation: hb-pulse 1.4s ease-in-out infinite;
+}
+@keyframes hb-pulse { 50% { opacity: 0.55; } }
+
+.hb-shadow {
+  position: absolute;
+  inset: auto 3% -1.25rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.6), transparent 70%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* Page edges: thickness follows the pages left on each side */
+.hb-edges {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: repeating-linear-gradient(90deg, #efe6d3 0 1px, #cdbf9f 1px 2px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.hb-edges.is-right { right: calc(var(--hb-edge-right) * -1); width: var(--hb-edge-right); border-radius: 0 3px 3px 0; }
+.hb-edges.is-left { left: calc(var(--hb-edge-left) * -1); width: var(--hb-edge-left); border-radius: 3px 0 0 3px; }
+
+/* The pages lying flat */
+.hb-slot {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+}
+.hb-slot.is-left { left: 0; }
+.hb-slot.is-right { left: 50%; }
+
+/* Spine crease where the two pages meet */
+.hb-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 3;
+  width: calc(var(--hb-page) * 0.14);
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(45, 28, 6, 0.16) 40%, rgba(25, 15, 3, 0.42) 50%, rgba(45, 28, 6, 0.16) 60%, transparent);
+}
+
+/* --- The turning page ------------------------------------------- */
+/* Strips are nested: each is hinged to the one before it, so small
+   angle differences bend the paper from the spine to the free edge. */
+.hb-turning {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 6;
+  width: var(--hb-page);
+  height: 100%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.hb-strip {
+  position: absolute;
+  top: 0;
+  left: var(--hb-strip);
+  width: var(--hb-strip);
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.hb-turning > .hb-strip { left: 0; }
+.hb-strip-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: -1px;            /* overlap neighbours so no seam shows */
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.hb-strip-side.is-back { transform: rotateY(180deg); }
+.hb-strip-content {
+  position: absolute;
+  top: 0;
+  left: calc(var(--hb-strip) * var(--k) * -1);
+  width: var(--hb-page);
+  height: 100%;
+}
+.hb-strip-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Shadow the turning page casts on the page beneath it */
+.hb-cast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.38));
+}
+.hb-cast[data-side='left'] { background: linear-gradient(270deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.38)); }
+
+/* --- Faces ------------------------------------------------------- */
+.hb-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Hardcover: rounded fore-edge, spine shadow and a faint sheen */
+.hb-cover {
+  border-radius: 3px 8px 8px 3px;
+  background: var(--hb-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 30px rgba(0, 0, 0, 0.45);
+}
+.hb-cover img { width: 100%; height: 100%; object-fit: cover; }
+.hb-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.15) 3.5%, rgba(255, 255, 255, 0.12) 5%, transparent 9%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.1), transparent 40%);
+}
+
+.hb-default-cover {
+  height: 100%;
+  padding: 9%;
+  background: url('/textures/cover-grain.png'), linear-gradient(160deg, var(--color-bg-card), var(--color-bg-primary));
+}
+.hb-default-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--hb-page) * 0.05);
+  height: 100%;
+  border: 1px solid var(--color-accent-gold);
+  outline: 1px solid color-mix(in srgb, var(--color-accent-gold) 45%, transparent);
+  outline-offset: calc(var(--hb-page) * -0.03);
+  text-align: center;
+  font-family: var(--hb-serif);
+  color: var(--color-accent-gold);
+}
+.hb-default-title { font-size: calc(var(--hb-page) * 0.12); font-weight: 600; line-height: 1.1; }
+.hb-default-small { font-size: max(0.5625rem, calc(var(--hb-page) * 0.045)); letter-spacing: 0.18em; text-transform: uppercase; }
+.hb-default-rule { width: 30%; height: 1px; background: currentColor; }
+
+/* Paper, darkening towards the spine */
+.hb-paper {
+  background: url('/textures/paper-grain.png'), var(--hb-paper);
+  color: var(--hb-ink);
+}
+.hb-paper.is-right { border-radius: 0 6px 6px 0; }
+.hb-paper.is-left { border-radius: 6px 0 0 6px; }
+.hb-paper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16%;
+  pointer-events: none;
+}
+.hb-paper.is-right::before { left: 0; background: linear-gradient(90deg, rgba(60, 40, 10, 0.3), transparent); }
+.hb-paper.is-left::before { right: 0; background: linear-gradient(270deg, rgba(60, 40, 10, 0.3), transparent); }
+
+/* Inside front cover: endpaper with a bookplate */
+.hb-endpaper {
+  display: grid;
+  place-items: center;
+  border-radius: 6px 0 0 6px;
+  background:
+    radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--color-accent-gold) 10%, transparent) 0 2px, transparent 3px) 0 0 / 1.5rem 1.5rem,
+    linear-gradient(160deg, var(--color-bg-card), var(--color-bg-primary));
+}
+.hb-bookplate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--hb-page) * 0.03);
+  padding: calc(var(--hb-page) * 0.08) calc(var(--hb-page) * 0.09);
+  border: 1px solid var(--color-accent-gold);
+  font-family: var(--hb-serif);
+  color: var(--color-accent-gold);
+  text-align: center;
+}
+.hb-bookplate-small { font-size: max(0.5rem, calc(var(--hb-page) * 0.04)); letter-spacing: 0.2em; text-transform: uppercase; }
+.hb-bookplate-name { font-size: calc(var(--hb-page) * 0.085); font-weight: 600; }
+
+/* --- A place page ------------------------------------------------ */
+.hb-place {
+  display: flex;
+  flex-direction: column;
+  padding: 9% 10% 7%;
+  font-family: var(--hb-serif);
+}
+.hb-running {
+  margin: 0 0 6%;
+  font-size: calc(var(--hb-page) * 0.034);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-accent-gold-dark);
+}
+.hb-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #e6dcc8;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent-gold-dark) 55%, transparent), 0 4px 10px rgba(40, 25, 5, 0.18);
+}
+.hb-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+a.hb-photo:hover img { transform: scale(1.04); }
+.hb-place-name {
+  margin: 7% 0 0;
+  font-size: max(0.75rem, calc(var(--hb-page) * 0.066));
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.hb-place-name a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; transition: text-decoration-color 0.2s ease; }
+.hb-place-name a:hover { text-decoration-color: var(--color-accent-gold-dark); }
+.hb-place-line {
+  margin: 3% 0 0;
+  font-size: max(0.625rem, calc(var(--hb-page) * 0.042));
+  font-style: italic;
+  line-height: 1.4;
+  text-align: center;
+  color: color-mix(in srgb, var(--hb-ink) 75%, transparent);
+}
+.hb-folio {
+  margin: auto 0 0;
+  font-size: max(0.5625rem, calc(var(--hb-page) * 0.038));
+  text-align: center;
+  color: var(--color-accent-gold-dark);
+}
+.hb-place a:focus-visible { outline: 2px solid var(--color-accent-gold-dark); outline-offset: 3px; }
+
+/* Small phone pages: drop the running head, keep the essentials */
+@media (max-width: 767px) {
+  .hb-running { display: none; }
+  .hb-place { padding: 9% 8% 6%; }
+  .hb-place-name { margin-top: 9%; }
+  .hb-place-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+/* --- Controls ------------------------------------------------------ */
+.hb-arrow {
+  position: absolute;
+  top: calc(var(--hb-page) * 2 / 3);
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-accent-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--color-bg-primary) 75%, transparent);
+  color: var(--color-accent-gold-soft);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, left 1s cubic-bezier(0.37, 0, 0.63, 1), right 1s cubic-bezier(0.37, 0, 0.63, 1);
+}
+.hb-arrow:hover { background: var(--color-accent-gold); color: var(--color-bg-secondary); }
+.hb-arrow:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
+.hb-arrow svg { width: 1.5rem; height: 1.5rem; }
+.hb-arrow.is-left { left: calc(50% - var(--hb-page) - 4.5rem); }
+.hb-arrow.is-right { right: calc(50% - var(--hb-page) - 4.5rem); }
+.hb-stage.is-closed .hb-arrow.is-left { left: calc(50% - var(--hb-page) / 2 - 4.5rem); }
+.hb-stage.is-closed .hb-arrow.is-right { right: calc(50% - var(--hb-page) / 2 - 4.5rem); }
+
+/* Phones: arrows below the book, 44px touch targets */
+@media (max-width: 767px) {
+  .hb-arrow,
+  .hb-stage.is-closed .hb-arrow { top: auto; bottom: 0; width: 2.75rem; height: 2.75rem; transform: none; }
+  .hb-arrow.is-left,
+  .hb-stage.is-closed .hb-arrow.is-left { left: calc(50% - var(--hb-page)); }
+  .hb-arrow.is-right,
+  .hb-stage.is-closed .hb-arrow.is-right { right: calc(50% - var(--hb-page)); }
+}
+
+.hb-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: clamp(1rem, 2vw, 1.5rem);
+}
+@media (max-width: 767px) {
+  /* Share the arrow row below the book */
+  .hb-foot { margin-top: -2.75rem; pointer-events: none; }
+  .hb-foot > * { pointer-events: auto; }
+}
+.hb-empty { margin: 0; font-size: 0.9375rem; color: var(--color-text-secondary); text-align: center; }
+.hb-to-cover {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--color-accent-gold-soft), var(--color-accent-gold));
+  color: var(--color-bg-secondary);
+  font-weight: 600;
+  cursor: pointer;
+  animation: hb-fade 0.4s ease-out;
+}
+.hb-to-cover:hover { background: var(--color-accent-gold-soft); }
+.hb-to-cover svg { width: 1.125rem; height: 1.125rem; }
+@keyframes hb-fade { from { opacity: 0; transform: translateY(4px); } }
+
+.hb-mute {
+  position: absolute;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .hb-mute { right: auto; left: 50%; transform: translateX(-50%); }
+  .hb-to-cover + .hb-mute { display: none; }
+}
+.hb-mute:hover { color: var(--color-accent-gold-soft); background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); }
+.hb-mute:focus-visible,
+.hb-to-cover:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
+.hb-mute svg { width: 1.25rem; height: 1.25rem; }
+
+/* Reduced motion: pages switch instantly */
+@media (prefers-reduced-motion: reduce) {
+  .hb-book,
+  .hb-arrow { transition: none; }
+}

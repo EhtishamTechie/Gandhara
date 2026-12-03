@@ -4,8 +4,7 @@
 //
 // Spec:
 //  - Appears after the user has scrolled > 400px.
-//  - Fixed position, bottom-LEFT so it never overlaps the right-side
-//    CategorySidebar on desktop.
+//  - Fixed position, bottom-LEFT.
 //  - Gold circular button (#C9A84C) with an up-arrow glyph.
 //  - Smooth fade-in / fade-out.
 //  - Uses window.scrollTo({ behavior: 'smooth' }) and respects

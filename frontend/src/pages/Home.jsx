@@ -3,18 +3,15 @@ import React, { lazy, Suspense } from 'react';
 import SEOHead from '../components/SEOHead';
 
 // --- Eager load: above-the-fold only ---
-import HeroSection from '../components/HeroSection';
-import MobileTourHighlights from '../components/MobileTourHighlights';
+import HomeHero from '../components/hero/HomeHero';
 
 // --- Lazy load: below-the-fold sections for faster initial load ---
 const ProductVideoShowcase = lazy(() => import('../components/ProductVideoShowcase'));
-const RelatedProducts = lazy(() => import('../components/RelatedProducts'));
-const TaxilaPromoBanner = lazy(() => import('../components/TaxilaPromoBanner'));
-const AnimatedProductShowcase = lazy(() => import('../components/AnimatedProductShowcase'));
-const TaxilaToursShowcase = lazy(() => import('../components/TaxilaToursShowcase'));
-const WhyTaxilaExperience = lazy(() => import('../components/WhyTaxilaExperience'));
-const VisualTestimonials = lazy(() => import('../components/VisualTestimonials'));
-const FinalCTA = lazy(() => import('../components/FinalCTA'));
+const FeaturedGallery = lazy(() => import('../components/FeaturedGallery'));
+const HeritageBook = lazy(() => import('../components/heritage-book/HeritageBook'));
+const LuxuryViewing = lazy(() => import('../components/luxury/LuxuryViewing'));
+const TouristsGallery = lazy(() => import('../components/tourists/TouristsGallery'));
+const CarvedStoneCta = lazy(() => import('../components/final-cta/CarvedStoneCta'));
 
 // Minimal loading placeholder for lazy sections
 const SectionFallback = () => (
@@ -102,8 +99,7 @@ const Home = () => {
       </script>
 
       {/* ... Sections 1-11 ... */}
-      <HeroSection />
-      <MobileTourHighlights />
+      <HomeHero />
       <LazySection minHeight="600px">
         <Suspense fallback={<SectionFallback />}>
           <ProductVideoShowcase/>
@@ -111,37 +107,24 @@ const Home = () => {
       </LazySection>
       <LazySection minHeight="500px">
         <Suspense fallback={<SectionFallback />}>
-          <RelatedProducts/>
+          <FeaturedGallery />
         </Suspense>
       </LazySection>
       <LazySection minHeight="400px">
         <Suspense fallback={<SectionFallback />}>
-          <TaxilaPromoBanner/>
+          <HeritageBook />
         </Suspense>
       </LazySection>
-      <LazySection minHeight="600px">
+      {/* Tall, scroll-driven section: no content-visibility wrapper, which would break its pinned stage */}
+      <Suspense fallback={null}>
+        <LuxuryViewing />
+      </Suspense>
+      <Suspense fallback={null}>
+        <TouristsGallery />
+      </Suspense>
+      <LazySection minHeight="560px">
         <Suspense fallback={<SectionFallback />}>
-          <AnimatedProductShowcase/>
-        </Suspense>
-      </LazySection>
-      <LazySection minHeight="100vh">
-        <Suspense fallback={<SectionFallback />}>
-          <TaxilaToursShowcase />
-        </Suspense>
-      </LazySection>
-      <LazySection minHeight="500px">
-        <Suspense fallback={<SectionFallback />}>
-          <WhyTaxilaExperience />
-        </Suspense>
-      </LazySection>
-      <LazySection minHeight="400px">
-        <Suspense fallback={<SectionFallback />}>
-          <VisualTestimonials />
-        </Suspense>
-      </LazySection>
-      <LazySection minHeight="300px">
-        <Suspense fallback={<SectionFallback />}>
-          <FinalCTA />
+          <CarvedStoneCta />
         </Suspense>
       </LazySection>
 

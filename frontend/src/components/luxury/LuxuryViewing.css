@@ -1,0 +1,227 @@
+/* ============================================================
+ * "Private Viewing": a ring of luxury pieces turned by scrolling.
+ * The section is tall; its inner stage stays pinned while the
+ * visitor scrolls through it. Colours are theme tokens.
+ * ============================================================ */
+
+.lv {
+  --lv-scroll: 55svh;   /* scrolling per piece */
+  --lv-card: clamp(9.5rem, 21vw, 17rem);
+  --lv-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+
+  position: relative;
+  height: calc(100svh + (var(--lv-pieces) - 1) * var(--lv-scroll));
+  color: var(--color-text-primary);
+  /* Warm, dark gallery with a pool of light where the piece stands */
+  background:
+    radial-gradient(ellipse 32% 48% at 36% 58%, color-mix(in srgb, var(--color-accent-gold) 26%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 70% at 50% 55%, #2a1d10, transparent 75%),
+    linear-gradient(180deg, var(--color-bg-primary), #120c07 50%, var(--color-bg-primary));
+}
+
+.lv-sticky {
+  position: sticky;
+  top: var(--site-header-height);
+  height: calc(100svh - var(--site-header-height));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lv-head {
+  padding: clamp(0.875rem, 2vw, 1.5rem) 1rem 0;
+  text-align: center;
+}
+.lv-kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent-gold);
+}
+.lv-title {
+  margin: 0;
+  font-family: var(--lv-serif);
+  font-size: clamp(1.625rem, 3.2vw, 2.625rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* --- Stage: ring on the left, caption on the right ---------------- */
+.lv-stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  overflow: hidden;
+  align-items: center;
+  min-height: 0;
+}
+
+.lv-ring {
+  position: relative;
+  justify-self: center;
+  width: var(--lv-card);
+  aspect-ratio: 3 / 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 0;
+  perspective: 1600px;      /* no preserve-3d: it breaks click targeting in Chrome */
+}
+
+.lv-card {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+/* Arched niche, like a museum alcove */
+.lv-niche {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50% 50% 0.5rem 0.5rem / 28% 28% 0.5rem 0.5rem;
+  background: #1c140b;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lv-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* Out of focus: blurred and dim (static, so nothing re-blurs while scrolling) */
+.lv-img.is-soft {
+  filter: blur(7px) brightness(0.45) saturate(0.8);
+  transform: scale(1.06);
+}
+/* In focus: the sharp copy fades in as the piece reaches the front */
+.lv-img.is-sharp { opacity: var(--focus, 0); }
+
+/* Gold rim and spotlight glow on the piece in front */
+.lv-niche::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--focus, 0);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent-gold) 70%, transparent),
+    inset 0 -40px 60px rgba(0, 0, 0, 0.35);
+  background: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 225, 170, 0.18), transparent 70%);
+}
+.lv-niche:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 4px; }
+
+/* --- Caption for the piece in front -------------------------------- */
+.lv-caption {
+  position: relative;
+  z-index: 1;
+  max-width: 24rem;
+  padding-right: clamp(1rem, 4vw, 3rem);
+  animation: lv-caption 0.6s ease-out;
+}
+@keyframes lv-caption { from { opacity: 0; transform: translateY(8px); } }
+
+.lv-name {
+  margin: 0;
+  font-family: var(--lv-serif);
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.lv-name a:hover { color: var(--color-accent-gold-soft); }
+.lv-appointment {
+  margin: 0.5rem 0 0;
+  font-family: var(--lv-serif);
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  font-style: italic;
+  color: var(--color-accent-gold);
+}
+.lv-rule {
+  display: block;
+  width: 5.5rem;
+  height: 1px;
+  margin-top: 1rem;
+  background: linear-gradient(90deg, var(--color-accent-gold), transparent);
+}
+.lv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+.lv-enquire,
+.lv-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.lv-enquire {
+  background: linear-gradient(180deg, var(--color-accent-gold-soft), var(--color-accent-gold));
+  color: var(--color-bg-secondary);
+}
+.lv-enquire:hover { background: var(--color-accent-gold-soft); }
+.lv-enquire svg { width: 1.125rem; height: 1.125rem; }
+.lv-view { border: 1px solid color-mix(in srgb, var(--color-accent-gold) 45%, transparent); }
+.lv-view:hover { border-color: var(--color-accent-gold); color: var(--color-accent-gold-soft); }
+.lv-enquire:focus-visible,
+.lv-view:focus-visible,
+.lv-name a:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
+.lv-count {
+  margin: 1.25rem 0 0;
+  font-family: var(--lv-serif);
+  font-size: 0.875rem;
+  letter-spacing: 0.2em;
+  color: var(--color-text-secondary);
+}
+
+/* --- Phones: ring above, caption below ------------------------------ */
+@media (max-width: 767px) {
+  .lv { --lv-card: min(48vw, (100svh - var(--site-header-height)) * 0.33); }
+  .lv-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: clamp(1rem, 4svh, 2rem);
+    padding-bottom: 1rem;
+  }
+  .lv-caption {
+    justify-self: center;
+    max-width: 22rem;
+    padding: 0 1rem;
+    text-align: center;
+  }
+  .lv-rule { margin-inline: auto; background: linear-gradient(90deg, transparent, var(--color-accent-gold), transparent); }
+  .lv-actions { justify-content: center; }
+  .lv-name { font-size: 1.375rem; -webkit-line-clamp: 2; }
+  .lv-count { display: none; }
+  .lv {
+    background:
+      radial-gradient(ellipse 60% 35% at 50% 42%, color-mix(in srgb, var(--color-accent-gold) 24%, transparent), transparent 70%),
+      radial-gradient(ellipse 90% 70% at 50% 50%, #2a1d10, transparent 75%),
+      linear-gradient(180deg, var(--color-bg-primary), #120c07 50%, var(--color-bg-primary));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-caption { animation: none; }
+}

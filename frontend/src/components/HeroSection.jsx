@@ -1,7 +1,7 @@
 // src/components/HeroSection.jsx
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Link as ScrollLink } from 'react-scroll';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useSiteMediaSlot } from '../hooks/useApi';
 import { getMediaUrl } from '../utils/imageHelper';
@@ -248,15 +248,12 @@ const HeroSection = () => {
             Explore Stone Collections
           </button>
 
-          <ScrollLink
-            to="tours"
-            smooth
-            duration={800}
-            offset={-70}
+          <Link
+            to="/visit-taxila"
             className="cursor-pointer bg-transparent border-2 border-[#E2E8F0] hover:border-[#F1C27D] text-[#E2E8F0] hover:text-[#F1C27D] font-semibold px-8 py-3.5 rounded-lg transition-all duration-300 ease-in-out text-base md:text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[#E2E8F0] focus:ring-opacity-30"
           >
             Discover Taxila Tours
-          </ScrollLink>
+          </Link>
 
           <ScrollLink
             to="luxury"
@@ -290,7 +287,7 @@ const HeroSection = () => {
       {/* Down scroll indicator (unchanged) */}
       <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 z-30 animate-fadeIn animation-delay-800">
         <ScrollLink
-          to="collections"
+          to="craft-showcase"
           smooth
           duration={800}
           offset={-70}

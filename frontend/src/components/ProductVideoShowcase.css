@@ -1,0 +1,251 @@
+/* Edge-to-edge video wall. Colours are theme tokens (styles/theme.css). */
+
+.video-wall {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;                               /* hairline: the section colour shows through */
+  background: var(--color-bg-secondary);
+}
+@media (min-width: 768px) {
+  .video-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.video-wall-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--color-bg-primary);
+  cursor: zoom-in;
+}
+.video-wall-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 0.6s ease, filter 0.4s ease;
+}
+
+/* Gentle inner shade so neighbouring clips read as separate pieces. */
+.video-wall-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: box-shadow 0.4s ease;
+}
+
+.video-wall-expand {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-accent-gold);
+  color: var(--color-bg-secondary);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.video-wall-expand svg { width: 1.125rem; height: 1.125rem; }
+
+@media (hover: hover) {
+  .video-wall-tile:hover video { transform: scale(1.04); filter: brightness(1.08); }
+  .video-wall-tile:hover::after { box-shadow: inset 0 0 0 2px var(--color-accent-gold), inset 0 0 60px rgba(0, 0, 0, 0.2); }
+  .video-wall-tile:hover .video-wall-expand { opacity: 1; transform: none; }
+}
+.video-wall-tile:focus-visible { outline: none; }
+.video-wall-tile:focus-visible::after { box-shadow: inset 0 0 0 3px var(--color-accent-gold); }
+.video-wall-tile:focus-visible .video-wall-expand { opacity: 1; transform: none; }
+
+/* --- Motto: the videos show through the big letters ----------
+ * "is-window" is multiplied onto the videos: navy hides them, white
+ * letters let them through, and the gradient's white end fades the
+ * band out. "is-ink" sits on top in normal colour.               */
+.video-wall-motto {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 1;
+  padding: clamp(1rem, 3.2vw, 3.5rem) clamp(1rem, 3.2vw, 3.5rem) clamp(2rem, 4.5vw, 5.5rem);
+  pointer-events: none;                    /* videos stay clickable */
+}
+.video-wall-motto h2,
+.video-wall-motto p { margin: 0; }
+
+.video-wall-motto-big {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(2.25rem, 11vw, 7.75rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.video-wall-motto-small {
+  display: block;
+  max-width: 34ch;
+  margin-top: clamp(0.5rem, 1.2vw, 1rem);
+  font-size: clamp(0.9375rem, 1.55vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+/* Phones: the small line stays on one line (the third). */
+@media (max-width: 767px) {
+  .video-wall-motto-small { max-width: none; font-size: 2.95vw; white-space: nowrap; }
+}
+@media (min-width: 768px) {
+  .video-wall-motto-big { font-size: clamp(2.25rem, 6.2vw, 7.75rem); }
+  .video-wall-motto-small { max-width: 60ch; }
+}
+
+.video-wall-motto.is-window {
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-secondary) 0%,
+    var(--color-bg-secondary) 62%,
+    #fff 100%                               /* white = no change when multiplied */
+  );
+  color: #fff;
+  mix-blend-mode: multiply;
+}
+.video-wall-motto.is-window .video-wall-motto-small { color: transparent; }
+
+.video-wall-motto.is-ink { color: transparent; }
+.video-wall-motto.is-ink .video-wall-motto-big {
+  /* Keeps the letters readable where a video is dark. */
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--color-accent-gold-soft) 70%, transparent);
+}
+.video-wall-motto.is-ink .video-wall-motto-small { color: var(--color-accent-gold-soft); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .video-wall-motto { animation: video-wall-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+@keyframes video-wall-rise {
+  from { opacity: 0; transform: translateY(0.75rem); }
+}
+
+/* --- Carved stone plaque -----------------------------------------
+ * A rough slab (SVG noise lit from the top-left, hand-broken edges)
+ * with the line cut into it: gold in the grooves, a dark upper cut
+ * edge and a lit lower lip. It sits in a slim row above the videos. */
+.video-showcase-plaque-row {
+  padding: clamp(0.5rem, 1vw, 0.875rem) clamp(0.75rem, 2vw, 1.5rem);
+  background: var(--color-bg-primary);
+}
+
+.video-wall-plaque {
+  width: fit-content;
+  max-width: 100%;
+  /* clip-path would cut a box-shadow off, so the shadow lives here */
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+/* One line wherever it fits; phones wrap. */
+@media (min-width: 1024px) {
+  .video-wall-plaque-stone { white-space: nowrap; }
+}
+
+.video-wall-plaque-stone {
+  position: relative;
+  padding: clamp(0.75rem, 1.4vw, 1.125rem) clamp(1rem, 2vw, 1.75rem);
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  font-size: clamp(0.9375rem, 1.35vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.015em;
+  background-color: #615447;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 28% 18%, rgba(255, 235, 200, 0.14), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.55) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.055' numOctaves='6' seed='11' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23d2bfa4' surfaceScale='4'%3E%3CfeDistantLight azimuth='235' elevation='48'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  background-size: 200px 200px, auto, auto, 420px 420px;
+  background-blend-mode: normal, normal, normal, multiply;
+  box-shadow: inset 0 2px 2px rgba(255, 230, 190, 0.16), inset 0 -5px 8px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(
+    0.8% 6%, 5% 1.5%, 14% 3%, 24% 0.8%, 35% 2.6%, 46% 0.6%, 57% 2.4%, 68% 0.7%,
+    79% 2.8%, 89% 0.5%, 96% 2.2%, 99.4% 7%, 98.6% 30%, 99.6% 52%, 98.7% 74%, 99.3% 93%,
+    95% 99%, 85% 97.4%, 74% 99.5%, 63% 97.6%, 52% 99.6%, 41% 97.5%, 30% 99.4%, 19% 97.7%,
+    9% 99.5%, 1.6% 96%, 0.4% 78%, 1.3% 55%, 0.3% 32%
+  );
+}
+.video-wall-plaque-word {
+  display: inline-block;
+  white-space: pre;
+  color: transparent;
+  /* Groove shading (the upper wall of each cut falls into shadow) over
+     gold, with a light band for the one-time glint. */
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.15) 45%, transparent 70%) 0 0 / 100% 100%,
+    linear-gradient(
+    100deg,
+    var(--color-accent-gold) 0%,
+    var(--color-accent-gold) 42%,
+    var(--color-text-primary) 50%,
+    var(--color-accent-gold) 58%,
+    var(--color-accent-gold) 100%
+  ) 120% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-repeat: no-repeat, repeat-x;
+  background-clip: text;
+  /* A filter, not text-shadow: Chrome paints text-shadow over a clipped fill. */
+  filter:
+    drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.9))           /* cut edge in shadow */
+    drop-shadow(0 1px 0 rgba(255, 228, 180, 0.2));     /* lit lower lip */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .video-wall-plaque-word { clip-path: inset(0 100% 0 0); }
+  .video-showcase.is-carved .video-wall-plaque-word {
+    animation:
+      video-wall-carve 0.38s steps(6, end) calc(var(--word) * 0.11s) forwards,
+      video-wall-glint 1.6s ease-in-out calc(1.9s + var(--word) * 0.05s) forwards;
+  }
+}
+@keyframes video-wall-carve { to { clip-path: inset(0 0 0 0); } }
+@keyframes video-wall-glint { to { background-position: 0 0, -20% 0; } }
+
+/* --- Fullscreen player --------------------------------------- */
+.video-wall-dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(8, 8, 20, 0.94);
+}
+.video-wall-dialog[open] {
+  display: grid;
+  place-items: center;
+  animation: video-wall-in 0.2s ease-out;
+}
+.video-wall-dialog::backdrop { background: transparent; }
+.video-wall-dialog video {
+  max-width: min(100vw - 2rem, 75rem);
+  max-height: calc(100dvh - 6rem);
+  border-radius: 0.75rem;
+  background: #000;
+}
+.video-wall-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  color: var(--color-bg-secondary);
+  cursor: pointer;
+}
+.video-wall-close:hover { background: var(--color-accent-gold-soft); }
+.video-wall-close svg { width: 1.375rem; height: 1.375rem; }
+
+@keyframes video-wall-in { from { opacity: 0; } }

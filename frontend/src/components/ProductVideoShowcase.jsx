@@ -1,341 +1,178 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { PlayIcon, PauseIcon, SpeakerWaveIcon, SpeakerXMarkIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Maximize2, X } from 'lucide-react';
 import { useSiteMediaSlot } from '../hooks/useApi';
 import { getMediaUrl } from '../utils/imageHelper';
-import '../styles/animations.css';
+import './ProductVideoShowcase.css';
 
-// Fallback videos used only if the backend returns no items
-// (prevents a blank section during the initial query).
+// Used only while the admin-managed slot is empty or loading.
 const FALLBACK_VIDEOS = [
-  { id: 1, title: "Gandhara Heritage Collection",  description: "Discover our authentic Gandhara art pieces",         src: "/ProductVideos/Gandhara Video 2.mp4",      thumbnail: "/GandharaImages/Gandharalogo.webp", category: "Heritage Art" },
-  { id: 2, title: "Stone Art Craftsmanship",       description: "Witness the artistry of traditional stone carving",  src: "/ProductVideos/Stone Art Video.mp4",       thumbnail: "/GandharaImages/Gandharalogo.webp", category: "Stone Art" },
-  { id: 3, title: "Stone Fountains Collection",    description: "Elegant fountains for your garden spaces",           src: "/ProductVideos/Stone Fountains Videos.mp4",thumbnail: "/GandharaImages/Gandharalogo.webp", category: "Garden Decor" },
-  { id: 4, title: "Featured Product Showcase",     description: "Our premium collection highlights",                  src: "/ProductVideos/Video 1.mp4",               thumbnail: "/GandharaImages/Gandharalogo.webp", category: "Featured" },
+  { id: '1', title: 'Gandhara Heritage Collection', src: '/ProductVideos/Gandhara Video 2.mp4' },
+  { id: '2', title: 'Stone Art Craftsmanship', src: '/ProductVideos/Stone Art Video.mp4' },
+  { id: '3', title: 'Stone Fountains Collection', src: '/ProductVideos/Stone Fountains Videos.mp4' },
+  { id: '4', title: 'Featured Product Showcase', src: '/ProductVideos/Video 1.mp4' }
 ];
 
-// Soft keyword -> category heuristic used when the admin hasn't
-// set a dedicated category field. Kept local so the SiteMedia
-// schema stays generic.
-const deriveCategory = (caption = '') => {
-  const c = caption.toLowerCase();
-  if (c.includes('heritage')) return 'Heritage Art';
-  if (c.includes('stone art') || c.includes('craftsmanship')) return 'Stone Art';
-  if (c.includes('fountain')) return 'Garden Decor';
-  if (c.includes('featured') || c.includes('premium')) return 'Featured';
-  return '';
-};
+const blockMenu = (e) => e.preventDefault();
 
+const PLAQUE_LINE = 'Where Gandhara’s chisel never stopped: Pakistan’s living heritage, reborn in stone.';
+const MOTTO_BIG = ['Not souvenirs.', 'Heirlooms,'];
+const MOTTO_SMALL = 'cut from Pakistan’s mountains and shaped by Taxila’s hands.';
+
+/** A rough stone slab with the line carved into it, word by word. */
+const Plaque = () => (
+  <div className="video-wall-plaque">
+    <p className="video-wall-plaque-stone">
+      {PLAQUE_LINE.split(' ').map((word, i) => (
+        <span key={i} className="video-wall-plaque-word" style={{ '--word': i }}>{word} </span>
+      ))}
+    </p>
+  </div>
+);
+
+const mottoLines = (
+  <>
+    {MOTTO_BIG.map((line) => <span key={line} className="video-wall-motto-big">{line}</span>)}
+    <span className="video-wall-motto-small">{MOTTO_SMALL}</span>
+  </>
+);
+
+/**
+ * Edge-to-edge video wall: 4 across on tablets and desktops, 2×2 on phones.
+ * Videos play silently while on screen; clicking one opens it fullscreen
+ * with sound. A carved stone plaque sits just above it, and a motto across
+ * the top of the videos shows them playing through its letters. Videos come from Site Media →
+ * "Home Product Video Showcase".
+ */
 const ProductVideoShowcase = () => {
-  const [activeVideo, setActiveVideo] = useState(null);
-  const [isPlaying, setIsPlaying] = useState({});
-  const [isMuted, setIsMuted] = useState({});
-  const [showFullscreen, setShowFullscreen] = useState(null);
-  const [visibleVideos, setVisibleVideos] = useState({});
-  const videoRefs = useRef({});
-  const cardRefs = useRef({});
-  const sectionRef = useRef(null);
-
   const { data: slot } = useSiteMediaSlot('home.productvideos');
+  const [openVideo, setOpenVideo] = useState(null);
+  const [isCarved, setIsCarved] = useState(false);
+  const sectionRef = useRef(null);
+  const tileRefs = useRef([]);
+  const dialogRef = useRef(null);
 
-  // Derive the video list: prefer backend, fall back to the
-  // original hardcoded set if the API returned nothing.
   const videos = useMemo(() => {
     const items = slot?.items;
     if (!Array.isArray(items) || items.length === 0) return FALLBACK_VIDEOS;
-    return items.map((it, idx) => ({
-      id: String(it._id || idx + 1),
-      title: it.caption || 'Featured',
-      description: it.subtitle || '',
-      src: getMediaUrl(it.url),
-      thumbnail: it.poster ? getMediaUrl(it.poster) : '/GandharaImages/Gandharalogo.webp',
-      category: deriveCategory(it.caption),
+    return items.map((item, i) => ({
+      id: String(item._id || i),
+      title: item.caption || 'Gandhara Arts craftsmanship',
+      src: getMediaUrl(item.url),
+      poster: item.poster ? getMediaUrl(item.poster) : undefined
     }));
   }, [slot]);
 
-  // Lazy-load videos using IntersectionObserver — only play when visible
+  // Play only while on screen; respect "reduce motion".
   useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return undefined;
+
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const videoId = String(entry.target.dataset.videoId);
-          if (entry.isIntersecting) {
-            setVisibleVideos(prev => ({ ...prev, [videoId]: true }));
-            const video = videoRefs.current[videoId];
-            if (video) {
-              video.play().catch(() => {});
-              setIsPlaying(prev => ({ ...prev, [videoId]: true }));
-            }
-          } else {
-            const video = videoRefs.current[videoId];
-            if (video) {
-              video.pause();
-              setIsPlaying(prev => ({ ...prev, [videoId]: false }));
-            }
-          }
-        });
-      },
-      { threshold: 0.3, rootMargin: '100px' }
+      (entries) => entries.forEach(({ target, isIntersecting }) => {
+        const video = target.querySelector('video');
+        if (isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      }),
+      { threshold: 0.25 }
     );
-
-    // Observe each video card
-    Object.entries(cardRefs.current).forEach(([id, el]) => {
-      if (el) {
-        el.dataset.videoId = id;
-        observer.observe(el);
-      }
-    });
-
+    tileRefs.current.forEach((tile) => tile && observer.observe(tile));
     return () => observer.disconnect();
   }, [videos]);
 
-  // When videos update or become visible, ensure playback reflects state
+  // Carve the plaque the first time the section scrolls into view.
   useEffect(() => {
-    videos.forEach((video) => {
-      const el = videoRefs.current[video.id];
-      if (el && visibleVideos[video.id]) {
-        el.play().catch(() => {});
-      }
-    });
-  }, [videos, visibleVideos]);
-  const togglePlay = (videoId) => {
-    const video = videoRefs.current[videoId];
-    if (video) {
-      if (video.paused) {
-        video.play();
-        setIsPlaying(prev => ({ ...prev, [videoId]: true }));
-      } else {
-        video.pause();
-        setIsPlaying(prev => ({ ...prev, [videoId]: false }));
-      }
-    }
-  };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setIsCarved(true);
+      observer.disconnect();
+    }, { threshold: 0.35 });
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, []);
 
-  // Toggle mute
-  const toggleMute = (videoId) => {
-    const video = videoRefs.current[videoId];
-    if (video) {
-      video.muted = !video.muted;
-      setIsMuted(prev => ({ ...prev, [videoId]: video.muted }));
-    }
-  };
-
-  // Handle video end
-  const handleVideoEnd = (videoId) => {
-    setIsPlaying(prev => ({ ...prev, [videoId]: false }));
-  };
-
-  // Fullscreen modal
-  const openFullscreen = (video) => {
-    setShowFullscreen(video);
-  };
-
-  const closeFullscreen = () => {
-    setShowFullscreen(null);
-  };
-
-  // Prevent context menu (right-click)
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-  };
-
-  // Animation handled by CSS classes
+  useEffect(() => {
+    if (openVideo) dialogRef.current?.showModal();
+  }, [openVideo]);
 
   return (
-    <section className="bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0F172A] py-20 md:py-32 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-[#E6A44E]/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#F1C27D]/10 rounded-full blur-3xl"></div>
+    <section
+      id="craft-showcase"
+      ref={sectionRef}
+      className={`video-showcase ${isCarved ? 'is-carved' : ''}`}
+      aria-labelledby="video-wall-title"
+    >
+      <div className="video-showcase-plaque-row">
+        <Plaque />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div
-          className="text-center mb-16 animate-fadeInUp"
-        >
-          <div className="inline-block py-2 px-4 rounded-full bg-[#E6A44E]/20 border border-[#E6A44E]/30 text-[#F1C27D] text-sm font-medium mb-4">
-            EXCLUSIVE SHOWCASE
-          </div>
-          
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 tracking-tight">
-            <span className="bg-gradient-to-r from-[#E6A44E] via-[#F1C27D] to-[#E6A44E] bg-clip-text text-transparent">
-              Our Craftsmanship
+      <div className="video-wall">
+        {/* Two copies with the same layout so they line up: the first is
+            blended with the videos (its letters become windows onto them),
+            the second draws the gold outline and the small line normally. */}
+        <div className="video-wall-motto is-window">
+          <h2 id="video-wall-title">{mottoLines}</h2>
+        </div>
+        <div className="video-wall-motto is-ink" aria-hidden="true">
+          <p>{mottoLines}</p>
+        </div>
+
+        {videos.map((video, i) => (
+          <button
+            key={video.id}
+            ref={(el) => { tileRefs.current[i] = el; }}
+            type="button"
+            className="video-wall-tile"
+            aria-label={`Play "${video.title}" fullscreen with sound`}
+            onClick={() => setOpenVideo(video)}
+          >
+            <video
+              src={video.src}
+              poster={video.poster}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              disablePictureInPicture
+              controlsList="nodownload noremoteplayback"
+              onContextMenu={blockMenu}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <span className="video-wall-expand" aria-hidden="true">
+              <Maximize2 />
             </span>
-            <br />
-            <span className="text-[#F8FAFC]">In Motion</span>
-          </h2>
-          
-          <p className="text-xl text-[#E2E8F0] max-w-3xl mx-auto leading-relaxed">
-            Experience the artistry and tradition behind every piece through our exclusive video collection
-          </p>
-        </div>
-
-        {/* Video Grid */}
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8"
-        >
-          {videos.map((video, index) => (
-            <div
-              key={video.id}
-              ref={(el) => cardRefs.current[video.id] = el}
-              className="group relative animate-fadeInUp"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              {/* Video Card */}
-              <div className="relative bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl hover:shadow-[0_0_40px_rgba(230,164,78,0.3)] transition-all duration-500 transform hover:-translate-y-2">
-                {/* Category Badge — hidden when no category derived */}
-                {video.category && (
-                  <div className="absolute top-4 left-4 z-20">
-                    <span className="inline-block bg-[#E6A44E] text-[#0F172A] text-xs font-bold px-3 py-1.5 rounded-full">
-                      {video.category}
-                    </span>
-                  </div>
-                )}
-
-                {/* Video Container */}
-                <div className="relative aspect-[4/5] overflow-hidden">
-                  <video
-                    ref={(el) => {
-                      videoRefs.current[video.id] = el;
-                    }}
-                    key={video.src}
-                    src={video.src}
-                    poster={video.thumbnail && video.thumbnail !== '/GandharaImages/Gandharalogo.webp' ? video.thumbnail : undefined}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    muted={isMuted[video.id] !== false}
-                    loop
-                    playsInline
-                    preload="auto"
-                    onEnded={() => handleVideoEnd(video.id)}
-                    onContextMenu={handleContextMenu}
-                    controlsList="nodownload nofullscreen noremoteplayback"
-                    disablePictureInPicture
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    <source src={video.src} type="video/mp4" />
-                    Your browser does not support the video tag.
-                  </video>
-
-                  {/* Video Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    {/* Controls */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="flex space-x-3">
-                        <button
-                          onClick={() => togglePlay(video.id)}
-                          className="flex items-center justify-center w-14 h-14 bg-[#E6A44E]/90 hover:bg-[#E6A44E] rounded-full backdrop-blur-sm transition-all duration-200 transform hover:scale-110"
-                        >
-                          {isPlaying[video.id] ? (
-                            <PauseIcon className="w-6 h-6 text-[#0F172A]" />
-                          ) : (
-                            <PlayIcon className="w-6 h-6 text-[#0F172A] ml-1" />
-                          )}
-                        </button>
-
-                        <button
-                          onClick={() => toggleMute(video.id)}
-                          className="flex items-center justify-center w-12 h-12 bg-[#1E293B]/90 hover:bg-[#334155] rounded-full backdrop-blur-sm transition-all duration-200"
-                        >
-                          {isMuted[video.id] ? (
-                            <SpeakerXMarkIcon className="w-5 h-5 text-[#F8FAFC]" />
-                          ) : (
-                            <SpeakerWaveIcon className="w-5 h-5 text-[#F8FAFC]" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Fullscreen Button */}
-                    <button
-                      onClick={() => openFullscreen(video)}
-                      className="absolute top-4 right-4 w-10 h-10 bg-[#1E293B]/90 hover:bg-[#334155] rounded-full backdrop-blur-sm transition-all duration-200 flex items-center justify-center"
-                    >
-                      <svg className="w-5 h-5 text-[#F8FAFC]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Video Info */}
-                <div className="p-6">
-                  <h3 className="text-lg font-bold text-[#F8FAFC] mb-2 group-hover:text-[#F1C27D] transition-colors duration-300">
-                    {video.title}
-                  </h3>
-                  <p className="text-sm text-[#E2E8F0] leading-relaxed">
-                    {video.description}
-                  </p>
-                </div>
-
-                {/* Decorative Border */}
-                <div className="absolute inset-0 rounded-2xl border-2 border-transparent group-hover:border-[#E6A44E]/30 transition-all duration-300 pointer-events-none"></div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Call to Action */}
-        <div
-          className="text-center mt-16 animate-fadeInUp animation-delay-500"
-        >
-          <p className="text-lg text-[#E2E8F0] mb-6">
-            Interested in commissioning a custom piece?
-          </p>
-          <a
-            href="/contact"
-            className="inline-flex items-center gap-x-2 bg-gradient-to-r from-[#E6A44E] to-[#F1C27D] hover:from-[#F1C27D] hover:to-[#E6A44E] text-[#0F172A] font-bold px-8 py-4 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-[0_0_30px_rgba(230,164,78,0.4)]"
-          >
-            Get In Touch
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </a>
-        </div>
+          </button>
+        ))}
       </div>
 
-      {/* Fullscreen Modal */}
-      {showFullscreen && (
-        <div
-          className="fixed inset-0 bg-black/95 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn"
-          onClick={closeFullscreen}
+      {openVideo && (
+        <dialog
+          ref={dialogRef}
+          className="video-wall-dialog"
+          aria-label={openVideo.title}
+          onClose={() => setOpenVideo(null)}
+          onClick={(e) => { if (e.target === dialogRef.current) dialogRef.current.close(); }}
         >
-          <div
-            className="relative max-w-4xl w-full mx-4 animate-scaleIn"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            className="video-wall-close"
+            aria-label="Close video"
+            onClick={() => dialogRef.current.close()}
           >
-              <button
-                onClick={closeFullscreen}
-                className="absolute -top-12 right-0 w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full backdrop-blur-sm transition-all duration-200 flex items-center justify-center z-10"
-              >
-                <XMarkIcon className="w-6 h-6 text-white" />
-              </button>
-
-              <div className="bg-[#1E293B] rounded-2xl overflow-hidden shadow-2xl">
-                <video
-                  key={showFullscreen.src}
-                  src={showFullscreen.src}
-                  className="w-full aspect-video"
-                  controls
-                  autoPlay
-                  muted
-                  onContextMenu={handleContextMenu}
-                  controlsList="nodownload"
-                  disablePictureInPicture
-                >
-                  <source src={showFullscreen.src} type="video/mp4" />
-                </video>
-                
-                <div className="p-6">
-                  <h3 className="text-2xl font-bold text-[#F8FAFC] mb-2">
-                    {showFullscreen.title}
-                  </h3>
-                  <p className="text-[#E2E8F0]">
-                    {showFullscreen.description}
-                  </p>
-                </div>
-              </div>
-          </div>
-        </div>
+            <X aria-hidden="true" />
+          </button>
+          <video
+            key={openVideo.src}
+            src={openVideo.src}
+            poster={openVideo.poster}
+            controls
+            autoPlay
+            playsInline
+            disablePictureInPicture
+            controlsList="nodownload noremoteplayback"
+            onContextMenu={blockMenu}
+          />
+        </dialog>
       )}
     </section>
   );

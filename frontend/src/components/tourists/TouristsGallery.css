@@ -1,0 +1,206 @@
+/* ============================================================
+ * Tourists' Gallery: two film strips moved by scrolling.
+ * The section is as tall as the pinned stage plus the distance
+ * both strips travel (--tg-scroll, measured in JS).
+ * ============================================================ */
+
+.tg {
+  --tg-frame-h: clamp(8rem, 20svh, 13rem);
+  --tg-band: calc(var(--tg-frame-h) * 0.16);   /* sprocket band above and below */
+  --tg-film: #17100a;
+  --tg-hole: #c8873a;                          /* amber light through the holes */
+  --tg-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+
+  position: relative;
+  height: calc(100svh - var(--site-header-height) + var(--tg-scroll, 0px));
+  color: var(--color-text-primary);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 52%, rgba(120, 70, 20, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--color-bg-primary), #0c0805 50%, var(--color-bg-primary));
+}
+
+.tg-sticky {
+  position: sticky;
+  top: var(--site-header-height);
+  height: calc(100svh - var(--site-header-height));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 3svh, 2rem);
+  overflow: hidden;
+}
+
+.tg-head { padding-inline: 1rem; text-align: center; }
+.tg-kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-accent-gold);
+}
+.tg-title {
+  margin: 0;
+  font-family: var(--tg-serif);
+  font-size: clamp(1.625rem, 3.2vw, 2.625rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* --- Film strips ------------------------------------------------- */
+.tg-strips {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.25rem, 4svh, 2.5rem);
+  perspective: 1400px;
+}
+
+.tg-strip {
+  position: relative;
+  /* Wider than the screen so the tilted ends never show */
+  width: 118vw;
+  margin-left: -9vw;
+  padding: var(--tg-band) 0;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.4)),
+    var(--tg-film);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 210, 150, 0.12);
+  opacity: 0.55;
+  filter: saturate(0.75);
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+.tg-strip.is-active { opacity: 1; filter: none; }
+/* A gentle sweep, like film unspooling */
+.tg-strip.is-upper { transform: rotateZ(-2deg) rotateY(-8deg); }
+.tg-strip.is-lower { transform: rotateZ(1.5deg) rotateY(7deg); }
+
+/* Sprocket holes: a row of rounded amber slots along each edge */
+.tg-strip::before,
+.tg-strip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--tg-band) * 0.5);
+  background: radial-gradient(closest-side, var(--tg-hole) 70%, transparent 100%) 0 50% / calc(var(--tg-band) * 1.25) 100% repeat-x;
+  -webkit-mask: linear-gradient(90deg, #000 60%, transparent 60%) 0 0 / calc(var(--tg-band) * 1.25) 100% repeat-x;
+  mask: linear-gradient(90deg, #000 60%, transparent 60%) 0 0 / calc(var(--tg-band) * 1.25) 100% repeat-x;
+  box-shadow: 0 0 6px rgba(200, 135, 58, 0.4);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.tg-strip::before { top: calc(var(--tg-band) * 0.25); }
+.tg-strip::after { bottom: calc(var(--tg-band) * 0.25); }
+
+.tg-track {
+  display: flex;
+  gap: calc(var(--tg-frame-h) * 0.09);
+  width: max-content;
+  margin: 0;
+  padding: 0 calc(var(--tg-frame-h) * 0.09);
+  list-style: none;
+  will-change: transform;
+}
+
+.tg-frame {
+  flex: 0 0 auto;
+  height: var(--tg-frame-h);
+  aspect-ratio: 4 / 3;
+}
+.tg-frame-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #2a1f14;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 220, 170, 0.08);
+  cursor: zoom-in;
+}
+.tg-frame-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.12) contrast(1.04);
+  transition: transform 0.5s ease, filter 0.5s ease;
+}
+@media (hover: hover) {
+  .tg-frame-button:hover img { transform: scale(1.06); filter: none; }
+}
+.tg-frame-button:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 2px; }
+
+/* --- Footer link ---------------------------------------------------- */
+.tg-foot { text-align: center; }
+.tg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-gold) 55%, transparent);
+  color: var(--color-accent-gold-soft);
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.tg-cta:hover { background: var(--color-accent-gold); color: var(--color-bg-secondary); }
+.tg-cta:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
+.tg-cta svg { width: 1.125rem; height: 1.125rem; }
+
+/* --- Full-screen photo ------------------------------------------------ */
+.tg-dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(8, 6, 4, 0.94);
+}
+.tg-dialog[open] { display: grid; place-items: center; animation: tg-in 0.2s ease-out; }
+.tg-dialog::backdrop { background: transparent; }
+@keyframes tg-in { from { opacity: 0; } }
+.tg-figure { margin: 0; text-align: center; }
+.tg-figure img {
+  max-width: min(100vw - 2rem, 70rem);
+  max-height: calc(100dvh - 7rem);
+  width: auto;
+  height: auto;
+  border-radius: 0.5rem;
+}
+.tg-figure figcaption {
+  margin-top: 0.75rem;
+  font-family: var(--tg-serif);
+  font-size: 1.0625rem;
+  color: var(--color-text-primary);
+}
+.tg-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  color: var(--color-bg-secondary);
+  cursor: pointer;
+}
+.tg-close:hover { background: var(--color-accent-gold-soft); }
+.tg-close svg { width: 1.375rem; height: 1.375rem; }
+
+/* Phones: lighter tilt, shorter frames */
+@media (max-width: 767px) {
+  .tg { --tg-frame-h: clamp(6.5rem, 15svh, 8.5rem); }
+  .tg-strip.is-upper { transform: rotateZ(-2deg); }
+  .tg-strip.is-lower { transform: rotateZ(1.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-strip,
+  .tg-frame-button img { transition: none; }
+}

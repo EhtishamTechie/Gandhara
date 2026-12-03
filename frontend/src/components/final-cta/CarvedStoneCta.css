@@ -1,0 +1,86 @@
+/* Closing call to action: a carved stone slab on a dark work table. */
+
+.fc {
+  --fc-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0.75rem clamp(2rem, 5vw, 4rem);
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 50%, rgba(150, 110, 60, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--color-bg-primary), #120d08 50%, var(--color-bg-primary));
+}
+
+.fc-slab {
+  position: relative;
+  width: min(72rem, 100%);
+  margin-inline: auto;
+}
+
+.fc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fc-letters {
+  font-family: var(--fc-serif);
+  font-size: 104px;
+  font-style: italic;
+  letter-spacing: 1.5px;
+}
+
+/* Line and button rest on the lower part of the slab, as in the sample */
+.fc-message {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: min(56%, 36rem);
+  transform: translateX(-50%);
+  padding: clamp(0.875rem, 1.8vw, 1.5rem) 1.25rem clamp(1rem, 2vw, 1.5rem);
+  border-radius: 0.5rem;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(22, 15, 9, 0.62), rgba(22, 15, 9, 0.5));
+  box-shadow: inset 0 1px 0 rgba(255, 235, 200, 0.08), 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.fc-line {
+  margin: 0;
+  font-family: var(--fc-serif);
+  font-size: clamp(1rem, 1.9vw, 1.5rem);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+.fc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  margin-top: clamp(0.75rem, 1.5vw, 1.125rem);
+  padding-inline: 1.5rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--color-accent-gold-soft), var(--color-accent-gold));
+  color: var(--color-bg-secondary);
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.fc-button:hover { background: var(--color-accent-gold-soft); transform: translateY(-1px); }
+.fc-button:focus-visible { outline: 2px solid var(--color-accent-gold-soft); outline-offset: 3px; }
+.fc-button svg { width: 1.25rem; height: 1.25rem; }
+
+/* Phones: the slab is too short to hold the message; it sits below */
+@media (max-width: 639px) {
+  .fc-message {
+    position: static;
+    width: auto;
+    margin-top: 1rem;
+    transform: none;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  /* Centre the carving on the slab, a little larger */
+  .fc-letters { transform: translateY(42px) scale(1.12); transform-origin: 600px 280px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-button { transition: none; }
+}

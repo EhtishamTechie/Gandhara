@@ -6,6 +6,14 @@
  */
 import { getImageUrl } from './imageHelper';
 
+/** Business WhatsApp number (digits only, as wa.me expects). */
+export const WHATSAPP_NUMBER = '923005567507';
+
+/** wa.me link with a pre-filled message. */
+export function buildWhatsAppUrl(message, phoneDigits = WHATSAPP_NUMBER) {
+  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+}
+
 export function resolveProductImagePath(product) {
   if (!product) return '/GandharaImages/Gandharalogo.webp';
   const candidate =
@@ -28,7 +36,7 @@ export function toAbsoluteUrl(pathOrUrl) {
   return `${window.location.origin}${p}`;
 }
 
-export function buildProductWhatsAppUrl(product, phoneDigits = '923005567507') {
+export function buildProductWhatsAppUrl(product, phoneDigits = WHATSAPP_NUMBER) {
   const title = product?.seoTitle || product?.title || 'Product';
   const id = product?._id || product?.id;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -49,5 +57,5 @@ export function buildProductWhatsAppUrl(product, phoneDigits = '923005567507') {
     'Could you share more details and pricing?'
   ];
   const text = lines.join('\n');
-  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(text)}`;
+  return buildWhatsAppUrl(text, phoneDigits);
 }
