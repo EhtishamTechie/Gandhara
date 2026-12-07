@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Globe2, Menu } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
+import { useQueryClient } from '@tanstack/react-query';
+import { prefetchVisitTaxila } from './pilgrims-walk/walkQuery';
 import CategoryMegaMenu from './navbar/CategoryMegaMenu';
 import SmartSearch from './navbar/SmartSearch';
 import useCategoryMenu from './navbar/useCategoryMenu';
@@ -23,6 +25,12 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const menu = useCategoryMenu();
   const closeMenu = menu.close;
+  const queryClient = useQueryClient();
+  // Pointing at (or touching) Visit Taxila loads its code and places ahead of the click
+  const warmVisitTaxila = useMemo(() => {
+    const warm = () => prefetchVisitTaxila(queryClient);
+    return { onPointerEnter: warm, onFocus: warm, onTouchStart: warm };
+  }, [queryClient]);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 20);
@@ -88,6 +96,7 @@ const Navbar = () => {
               <Link
                 key={link.name}
                 to={link.path}
+                {...(link.path === '/visit-taxila' && warmVisitTaxila)}
                 className={`gnav-link ${isLinkActive(link, pathname) ? 'is-active' : ''}`}
                 aria-current={pathname === link.path ? 'page' : undefined}
               >

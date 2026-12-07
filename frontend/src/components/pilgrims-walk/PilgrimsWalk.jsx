@@ -1,16 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import SEOHead from '../SEOHead';
 import { getImageUrl } from '../../utils/imageHelper';
 import { ImageLoader } from '../../utils/imageLoader';
 import { buildWhatsAppUrl } from '../../utils/whatsappHelper';
+import { walkQuery } from './walkQuery';
 import './PilgrimsWalk.css';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 /* How far the photos drift while a scene is covered or uncovered,
    as a share of the screen height. Kept in step with .pw-media in the CSS. */
@@ -54,7 +52,12 @@ const byWalkOrder = (a, b) => {
 // ---------------------------------------------------------------------------
 // One full-screen place
 // ---------------------------------------------------------------------------
-const SceneMedia = ({ scene, first, near }) => {
+/**
+ * `load`: start downloading the photo. The first scene's photo gets the
+ * connection to itself; later ones follow once it is in (see PilgrimsWalk).
+ * `onReady`: the photo has loaded, or could not be loaded.
+ */
+const SceneMedia = ({ scene, first, near, load, onReady }) => {
   const videoRef = useRef(null);
   const sources = useMemo(() => {
     if (!scene.image) return [];
@@ -90,22 +93,23 @@ const SceneMedia = ({ scene, first, near }) => {
   }
   const current = sources[attempt];
   if (!current) return null;
+  const isLast = attempt >= sources.length - 1;
   return (
     <img
-      src={current.src}
-      srcSet={current.srcSet}
+      src={load ? current.src : undefined}
+      srcSet={load ? current.srcSet : undefined}
       sizes="100vw"
       alt={scene.alt}
-      loading={first ? 'eager' : 'lazy'}
       fetchPriority={first ? 'high' : 'auto'}
       decoding="async"
       draggable={false}
-      onError={() => setAttempt((n) => Math.min(n + 1, sources.length - 1))}
+      onLoad={onReady}
+      onError={() => (isLast ? onReady?.() : setAttempt((n) => n + 1))}
     />
   );
 };
 
-const Scene = memo(({ scene, index, active, near, onNext, els }) => (
+const Scene = memo(({ scene, index, active, near, load, onReady, onNext, els }) => (
   <section
     ref={(el) => { els.scenes[index] = el; }}
     className={`pw-scene ${active ? 'is-active' : ''} ${near ? 'is-near' : ''}`}
@@ -113,7 +117,7 @@ const Scene = memo(({ scene, index, active, near, onNext, els }) => (
     style={{ zIndex: index + 1 }}
   >
     <div ref={(el) => { els.media[index] = el; }} className="pw-media">
-      <SceneMedia scene={scene} first={index === 0} near={near} />
+      <SceneMedia scene={scene} first={index === 0} near={near} load={load} onReady={onReady} />
     </div>
     <div className="pw-veil" aria-hidden="true" />
     <div ref={(el) => { els.shade[index] = el; }} className="pw-shade" aria-hidden="true" />
@@ -158,14 +162,7 @@ Scene.displayName = 'Scene';
  * in transition. Sizes are measured on resize, never while scrolling.
  */
 const PilgrimsWalk = () => {
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['visitPlaces', 'walk'],
-    queryFn: async () => {
-      const { data: res } = await axios.get(`${API_BASE_URL}/api/visit-places/all`, { params: { limit: 100 } });
-      return Array.isArray(res) ? res : res.visitPlaces || [];
-    },
-    staleTime: 10 * 60 * 1000
-  });
+  const { data, isPending, isError, refetch } = useQuery(walkQuery);
   // Places the admin has hidden stay off the walk (their own pages remain live)
   const scenes = useMemo(
     () => (data || []).filter((p) => p.showOnWalk !== false).sort(byWalkOrder).map(toScene),
@@ -178,6 +175,10 @@ const PilgrimsWalk = () => {
   const fillRef = useRef(null);
   const geometry = useRef({ top: 0, height: 1 });
   const [active, setActive] = useState(0);
+  // Later photos wait for the first, so it is not sharing the connection
+  const [firstLoaded, setFirstLoaded] = useState(false);
+  const markFirstReady = useCallback(() => setFirstLoaded(true), []);
+  const firstReady = firstLoaded || (scenes.length > 0 && !scenes[0].image);
   const activeRef = useRef(0);
 
   // Measure once, and again only when the size changes
@@ -321,6 +322,8 @@ const PilgrimsWalk = () => {
           index={i}
           active={i === active}
           near={Math.abs(i - active) <= 1}
+          load={i === 0 || ((firstReady || active > 0) && i <= active + 2)}
+          onReady={i === 0 ? markFirstReady : undefined}
           onNext={scenes.length > 1 ? goNext : null}
           els={els}
         />
