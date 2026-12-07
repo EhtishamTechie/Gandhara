@@ -1,6 +1,7 @@
 // Custom hooks for API calls using React Query
 import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import axios from 'axios';
+import { earlyOr } from '../utils/earlyData';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -249,7 +250,7 @@ export const useHeroCards = () => {
   return useQuery({
     queryKey: ['heroCards'],
     queryFn: async () => {
-      const { data } = await axios.get(`${API_BASE_URL}/api/hero-cards`);
+      const data = await earlyOr('/api/hero-cards', async () => (await axios.get(`${API_BASE_URL}/api/hero-cards`)).data);
       return data.cards || [];
     },
     staleTime: 5 * 60 * 1000,
@@ -265,8 +266,7 @@ export const useHeritageBook = () => {
   return useQuery({
     queryKey: ['heritageBook'],
     queryFn: async () => {
-      const { data } = await axios.get(`${API_BASE_URL}/api/heritage-book`);
-      return data;
+      return earlyOr('/api/heritage-book', async () => (await axios.get(`${API_BASE_URL}/api/heritage-book`)).data);
     },
     staleTime: 5 * 60 * 1000,
     retry: 1,

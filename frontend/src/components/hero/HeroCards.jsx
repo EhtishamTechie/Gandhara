@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { CARD_HEIGHT, CARD_WIDTH, heroCardBackground, heroCardImage } from './heroCardImage';
+import { CARD_HEIGHT, CARD_SIZES, CARD_WIDTH, heroCardBackground, heroCardImage } from './heroCardImage';
 import './HeroCards.css';
 
 const AUTOPLAY_MS = 5000;
@@ -82,10 +82,18 @@ const HeroCards = ({ cards, isPreview = false }) => {
 
   useEffect(() => {
     if (!loops || !isPlaying) return;
+    // Advance only while the row is on screen, so scrolling past it does
+    // not keep scrolling (and loading) cards nobody sees.
+    let onScreen = true;
+    const observer = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; });
+    observer.observe(trackRef.current);
     const timer = setInterval(() => {
-      if (!isHeldRef.current && !document.hidden) move(1, 1);
+      if (onScreen && !isHeldRef.current && !document.hidden) move(1, 1);
     }, AUTOPLAY_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      observer.disconnect();
+    };
   }, [loops, isPlaying, move]);
 
   const hold = () => { isHeldRef.current = true; };
@@ -124,7 +132,7 @@ const HeroCards = ({ cards, isPreview = false }) => {
               <img
                 src={heroCardImage(card.image)}
                 srcSet={`${heroCardImage(card.imageSmall)} 500w, ${heroCardImage(card.image)} 1000w`}
-                sizes="(max-width: 767px) 46vw, (max-width: 1023px) 29vw, 24rem"
+                sizes={CARD_SIZES}
                 alt={card.alt}
                 width={CARD_WIDTH}
                 height={CARD_HEIGHT}
