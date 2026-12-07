@@ -115,8 +115,9 @@ const MastersList = () => {
   const handleMasterDelete = async (id, name) => {
     if (window.confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/masters/${id}`, {
-          method: 'DELETE'
+        const response = await fetch(`${API_BASE_URL}/api/admin/masters/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` }
         });
         
         if (response.ok) {
@@ -186,8 +187,9 @@ const MastersList = () => {
       }
 
       console.log("Saving master with ID:", editingMaster._id);
-      const response = await fetch(`${API_BASE_URL}/api/masters/${editingMaster._id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/masters/${editingMaster._id}`, {
         method: 'PUT',
+        headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: formData
       });
       

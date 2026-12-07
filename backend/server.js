@@ -88,6 +88,7 @@ const tourInquiryRoutesModule = require('./routes/tourInquiryRoutes');
 
 // Import auth middleware
 const authMiddleware = require('./middleware/authMiddleware');
+const publicReadOnly = require('./middleware/publicReadOnly');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -127,17 +128,17 @@ app.use('/', sitemapRoutes);
 console.log('SEO sitemap routes mounted');
 
 // Public Routes (NO AUTH REQUIRED) - WITH CACHING
-app.use('/api/products', apiCache(5 * 60 * 1000), productRoutes); // Cache for 5 minutes
+app.use('/api/products', publicReadOnly, apiCache(5 * 60 * 1000), productRoutes); // Cache for 5 minutes
 console.log('Public product routes mounted at /api/products (cached)');
 
-app.use('/api/visit-places', apiCache(10 * 60 * 1000), visitPlaceRoutes); // Cache for 10 minutes
+app.use('/api/visit-places', publicReadOnly, apiCache(10 * 60 * 1000), visitPlaceRoutes); // Cache for 10 minutes
 console.log('Public visit place routes mounted at /api/visit-places (cached)');
 
-app.use('/api/masters', apiCache(10 * 60 * 1000), masterRoutes); // Cache for 10 minutes
+app.use('/api/masters', publicReadOnly, apiCache(10 * 60 * 1000), masterRoutes); // Cache for 10 minutes
 console.log('Public master routes mounted at /api/masters (cached)');
 
 // Category Order (public GET, cached)
-app.use('/api/category-order', apiCache(5 * 60 * 1000), categoryOrderRoutes);
+app.use('/api/category-order', publicReadOnly, apiCache(5 * 60 * 1000), categoryOrderRoutes);
 console.log('Public category order routes mounted at /api/category-order');
 
 // Unified search. Not wrapped in apiCache: its cache is keyed by URL and

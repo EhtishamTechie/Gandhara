@@ -120,8 +120,9 @@ const PlacesList = () => {
   const handleVisitDelete = async (id, name) => {
     if (window.confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/visit-places/${id}`, {
-          method: 'DELETE'
+        const response = await fetch(`${API_BASE_URL}/api/admin/visit-places/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` }
         });
         
         if (response.ok) {
@@ -199,8 +200,9 @@ const PlacesList = () => {
       }
 
       console.log("Saving place with ID:", editingPlace._id);
-      const response = await fetch(`${API_BASE_URL}/api/visit-places/${editingPlace._id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/visit-places/${editingPlace._id}`, {
         method: 'PUT',
+        headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
         body: formData
       });
       
