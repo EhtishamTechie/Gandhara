@@ -91,6 +91,12 @@ class ImageOptimizationMiddleware {
     try {
       const requestedPath = req.path;
       const size = req.query.size || 'medium';
+
+      // "original" means the file exactly as uploaded. Hero cards and book
+      // covers are already sized WebPs; re-encoding them only made them
+      // larger and slower. Let express.static serve them with its
+      // long-lived caching headers.
+      if (size === 'original') return next();
       const originalPath = path.join(__dirname, '..', 'uploads', requestedPath);
 
       // Check if file exists
@@ -110,10 +116,12 @@ class ImageOptimizationMiddleware {
       const outputFormat = this.supportsWebP(req) ? 'webp' : ext;
       const cacheKey = this.getCacheKey(originalPath, size, outputFormat);
 
-      // Check cache
+      // Check cache. The headers must be sent here too: without them browsers
+      // got "max-age=0" and downloaded the image again on every visit.
       const cached = imageCache.get(cacheKey);
       if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
-        return res.sendFile(cached.path);
+        this.setImageHeaders(res, cacheKey, outputFormat);
+        return res.sendFile(path.resolve(cached.path));
       }
 
       // Ensure optimized directory exists
@@ -148,13 +156,7 @@ class ImageOptimizationMiddleware {
         timestamp: Date.now()
       });
 
-      // Set caching headers
-      res.set({
-        'Cache-Control': 'public, max-age=31536000', // 1 year
-        'ETag': `"${cacheKey}"`,
-        'Content-Type': `image/${outputFormat}`,
-        'Vary': 'Accept'
-      });
+      this.setImageHeaders(res, cacheKey, outputFormat);
 
       // Send optimized image
       res.sendFile(path.resolve(optimizedPath));
@@ -163,6 +165,16 @@ class ImageOptimizationMiddleware {
       console.error('Image optimization error:', error);
       next(); // Fallback to original image
     }
+  }
+
+  // Long-lived caching; the format depends on the Accept header
+  setImageHeaders(res, cacheKey, outputFormat) {
+    res.set({
+      'Cache-Control': 'public, max-age=31536000', // 1 year
+      'ETag': `"${cacheKey}"`,
+      'Content-Type': `image/${outputFormat}`,
+      'Vary': 'Accept'
+    });
   }
 
   // Clean old cache entries
