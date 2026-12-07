@@ -1,86 +1,70 @@
 // Service Worker for Gandhara Arts
-// Provides offline caching and faster repeat visits
+//
+// Kept deliberately small. It only handles:
+//   - page navigations: network first, the cached shell when offline
+//   - the app's hashed /assets/ files: cache first (their names change
+//     whenever their content does, so a cached copy is always correct)
+// Everything else (product photos, uploads, videos, the API, analytics,
+// other sites) goes straight to the network and the browser's own HTTP
+// cache. Routing those through this worker added a delay to every image
+// and filled the device with duplicate copies of them.
 
-const CACHE_VERSION = 'gandhara-v4';
-const RUNTIME_CACHE = 'gandhara-runtime-v4';
+const CACHE_VERSION = 'gandhara-v5';
+const ASSET_CACHE = 'gandhara-assets-v5';
+const MAX_ASSETS = 120;
 
-// Assets to cache immediately on install
-const STATIC_CACHE_URLS = [
-  '/',
-  '/index.html',
-  '/GandharaImages/Gandharalogo.webp',
-];
+const SHELL_URLS = ['/', '/GandharaImages/Gandharalogo.webp'];
 
-// Install event - cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(STATIC_CACHE_URLS))
+      .then((cache) => cache.addAll(SHELL_URLS))
       .then(() => self.skipWaiting())
   );
 });
 
-// Activate event - clean up old caches
+// Remove every cache from earlier versions, including the old runtime cache of images
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((cacheName) => cacheName !== CACHE_VERSION && cacheName !== RUNTIME_CACHE)
-            .map((cacheName) => caches.delete(cacheName))
-        );
-      })
+      .then((names) => Promise.all(
+        names.filter((name) => name !== CACHE_VERSION && name !== ASSET_CACHE).map((name) => caches.delete(name))
+      ))
       .then(() => self.clients.claim())
   );
 });
 
-// Fetch event - serve from cache, fallback to network
+const trimAssets = async () => {
+  const cache = await caches.open(ASSET_CACHE);
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map((key) => cache.delete(key)));
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip non-GET requests
   if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Skip API calls (let them go to network for fresh data)
-  if (url.pathname.startsWith('/api/')) return;
+  // Pages: always fresh when online; the cached shell keeps the site usable offline
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => caches.match('/').then((cached) => cached || Response.error()))
+    );
+    return;
+  }
 
-  // Cache strategy: Network first, fallback to cache
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        // Don't cache if not a success
-        if (!response || response.status !== 200 || response.type === 'error') {
-          return response;
+  // Hashed build files: never change under the same name
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy)).then(trimAssets));
         }
-
-        // Clone response before caching
-        const responseToCache = response.clone();
-
-        // Cache images, CSS, JS, fonts (exclude video mp4s from service worker cache storage)
-        if (
-          url.pathname.match(/\.(avif|webp|jpg|jpeg|png|gif|css|js|woff2?|ttf|otf)$/)
-        ) {
-          caches.open(RUNTIME_CACHE).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-        }
-
         return response;
-      })
-      .catch(() => {
-        // Network failed, try cache
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-
-          // Return offline page if available
-          if (request.destination === 'document') {
-            return caches.match('/');
-          }
-        });
-      })
-  );
+      }))
+    );
+  }
+  // Anything else: not handled here
 });
