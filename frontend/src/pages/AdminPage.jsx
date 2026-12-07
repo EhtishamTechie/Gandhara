@@ -16,11 +16,13 @@ import {
   SwatchIcon,
   EnvelopeIcon,
   ViewColumnsIcon,
-  BookOpenIcon
+  BookOpenIcon,
+  AdjustmentsHorizontalIcon
 } from '@heroicons/react/20/solid';
 
 // Import components
 import AddProduct from './AddProduct';
+import QuickAddProduct from './quick-product/QuickAddProduct';
 import ProductList from './ProductList';
 import AddPlace from './AddPlace';
 import PlacesList from './PlacesList';
@@ -51,7 +53,13 @@ const AdminPage = () => {
       id: 'add-product', 
       name: 'Add Product', 
       icon: PlusIcon, 
-      description: 'Create new products' 
+      description: 'Post a photo and a few details' 
+    },
+    {
+      id: 'add-product-advanced',
+      name: 'Advanced Add',
+      icon: AdjustmentsHorizontalIcon,
+      description: 'All fields, SEO and spotlight'
     },
     { 
       id: 'product-list', 
@@ -132,6 +140,8 @@ const AdminPage = () => {
       case 'dashboard':
         return <DashboardHome onNavigateTab={setActiveTab} />;
       case 'add-product':
+        return <QuickAddProduct onOpenAdvanced={() => setActiveTab('add-product-advanced')} />;
+      case 'add-product-advanced':
         return <AddProduct />;
       case 'product-list':
         return <ProductList />;
@@ -252,6 +262,7 @@ const AdminPage = () => {
           <button
             type="button"
             className="-m-2.5 p-2.5 text-stone-700 lg:hidden"
+            aria-label="Open menu"
             onClick={() => setSidebarOpen(true)}
           >
             <Bars3Icon className="h-6 w-6" />
