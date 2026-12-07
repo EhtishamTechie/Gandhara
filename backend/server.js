@@ -89,6 +89,7 @@ const tourInquiryRoutesModule = require('./routes/tourInquiryRoutes');
 // Import auth middleware
 const authMiddleware = require('./middleware/authMiddleware');
 const publicReadOnly = require('./middleware/publicReadOnly');
+const quickProductRoutes = require('./routes/quickProductRoutes');
 
 // Ensure uploads directory exists
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -187,6 +188,7 @@ console.log('Protected bulk upload routes mounted at /api/bulk-upload');
 app.use('/api/admin/category-order', authMiddleware, categoryOrderRoutes);
 console.log('Protected admin category order routes mounted at /api/admin/category-order');
 
+app.use('/api/admin/quick-product', authMiddleware, quickProductRoutes);
 app.use('/api/admin/products', authMiddleware, productRoutes);
 console.log('Protected admin product routes mounted at /api/admin/products');
 
