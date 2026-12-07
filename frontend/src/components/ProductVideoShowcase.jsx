@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
 import { useSiteMediaSlot } from '../hooks/useApi';
+import useNearViewport from '../hooks/useNearViewport';
 import { getMediaUrl } from '../utils/imageHelper';
 import './ProductVideoShowcase.css';
 
@@ -50,6 +51,8 @@ const ProductVideoShowcase = () => {
   const sectionRef = useRef(null);
   const tileRefs = useRef([]);
   const dialogRef = useRef(null);
+  // No video data until the wall is close to the screen
+  const near = useNearViewport(sectionRef, '600px');
 
   const videos = useMemo(() => {
     const items = slot?.items;
@@ -131,7 +134,7 @@ const ProductVideoShowcase = () => {
               muted
               loop
               playsInline
-              preload="metadata"
+              preload={near ? 'metadata' : 'none'}
               disablePictureInPicture
               controlsList="nodownload noremoteplayback"
               onContextMenu={blockMenu}

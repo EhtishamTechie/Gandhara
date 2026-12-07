@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { useSiteMediaSlot } from '../../hooks/useApi';
+import useNearViewport from '../../hooks/useNearViewport';
 import { getMediaUrl } from '../../utils/imageHelper';
 import './TouristsGallery.css';
 
@@ -10,16 +11,21 @@ const SCROLL_RATIO = 1.1; // page scroll (px) per pixel a strip travels
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-/** A frame's photo; a missing .webp falls back to the .jpg beside it. */
-const FramePhoto = ({ url, alt }) => {
+/**
+ * A frame's photo. The site's own tour photos have a 600px WebP beside the
+ * JPG (frames are at most ~280px wide); a missing file falls back to the
+ * JPG. `load`: the gallery is near the screen, so start downloading.
+ */
+const FramePhoto = ({ url, alt, load }) => {
   const sources = useMemo(() => {
     const src = getMediaUrl(url);
+    if (/\/TourImages\/[^/]+\.jpe?g$/i.test(src)) return [src.replace(/\.jpe?g$/i, '-600w.webp'), src];
     return /\.webp$/i.test(src) ? [src, src.replace(/\.webp$/i, '.jpg')] : [src];
   }, [url]);
   const [attempt, setAttempt] = useState(0);
   return (
     <img
-      src={sources[attempt]}
+      src={load ? sources[attempt] : undefined}
       alt={alt}
       width={640}
       height={480}
@@ -52,6 +58,8 @@ const TouristsGallery = () => {
   const trackRefs = useRef([]);
   const motion = useRef({ travel: [0, 0], current: 0, target: 0, frame: 0 });
   const [scrollLength, setScrollLength] = useState(0);
+  // About two screens ahead; its photos used to download with the page
+  const near = useNearViewport(sectionRef, '1600px', strips.length > 0);
   // Times each strip's photos are repeated so it is at least twice as long
   // as the screen is wide; otherwise a short strip would have nowhere to go.
   const [repeats, setRepeats] = useState([1, 1]);
@@ -189,7 +197,7 @@ const TouristsGallery = () => {
                       aria-label={`Open photo: ${item.caption || item.alt || 'Visitors at Taxila'}`}
                       onClick={() => setOpen(item)}
                     >
-                      <FramePhoto url={item.url} alt="" />
+                      <FramePhoto url={item.url} alt="" load={near} />
                     </button>
                   </li>
                 )))}
