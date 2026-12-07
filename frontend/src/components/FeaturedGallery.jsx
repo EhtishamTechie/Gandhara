@@ -7,6 +7,7 @@ import { FaWhatsapp } from 'react-icons/fa';
 import { getImageUrl } from '../utils/imageHelper';
 import { ImageLoader } from '../utils/imageLoader';
 import { buildProductWhatsAppUrl } from '../utils/whatsappHelper';
+import useNearViewport from '../hooks/useNearViewport';
 import './FeaturedGallery.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -39,10 +40,11 @@ const priceOf = (p) => (Number(p.price) > 0 ? `US$ ${Number(p.price).toLocaleStr
 const productUrl = (p) => `/product/${p.slug || p._id}`;
 
 /**
- * Optimised AVIF first, then the original upload. Loaded eagerly: browser
- * lazy-loading does not notice cards moved into view by 3D transforms.
+ * Optimised AVIF first, then the original upload. All cards load together
+ * once the wall is near the screen (`load`): browser lazy-loading does not
+ * notice cards moved into view by 3D transforms.
  */
-const ProductImage = ({ src, alt, isNear }) => {
+const ProductImage = ({ src, alt, isNear, load }) => {
   const original = getImageUrl(src);
   const sources = [...new Set([ImageLoader.getOptimizedUrl(original, 'medium', 'avif'), original])];
   const [attempt, setAttempt] = useState(0);
@@ -51,7 +53,7 @@ const ProductImage = ({ src, alt, isNear }) => {
     <img
       className={isLoaded ? 'is-loaded' : undefined}
       onLoad={() => setIsLoaded(true)}
-      src={sources[attempt] || '/GandharaImages/Gandharalogo.webp'}
+      src={load ? sources[attempt] || '/GandharaImages/Gandharalogo.webp' : undefined}
       alt={alt}
       fetchPriority={isNear ? 'high' : 'low'}
       decoding="async"
@@ -85,6 +87,7 @@ const FeaturedGallery = () => {
   const [isPlaying, setIsPlaying] = useState(() => !reducedMotion());
 
   const stageRef = useRef(null);
+  const near = useNearViewport(stageRef, '1200px', n > 0);
   const cardRefs = useRef([]);
   const motion = useRef({ offset: 0, velocity: 0, anim: null, last: 0, spacing: 200, depth: 160, held: false, visible: false, drag: null, draggedLast: false });
   const settings = useRef({ direction, isPlaying });
@@ -103,9 +106,13 @@ const FeaturedGallery = () => {
       const opacity = abs <= VISIBLE ? 1 - Math.max(0, abs - 1.7) * 0.6 : 0;
       el.style.transform = `translate3d(${x}px, 0, ${-abs * m.depth}px) rotateY(${rotate}deg)`;
       el.style.opacity = opacity;
-      el.style.zIndex = String(100 - Math.round(abs * 10));
-      el.style.pointerEvents = opacity > 0.05 ? 'auto' : 'none';
-      el.style.setProperty('--dim', Math.min(abs, 1.2) * 0.5);
+      // The rest only when it changes: each write costs a style recalculation
+      const z = String(100 - Math.round(abs * 10));
+      if (el.style.zIndex !== z) el.style.zIndex = z;
+      const events = opacity > 0.05 ? 'auto' : 'none';
+      if (el.style.pointerEvents !== events) el.style.pointerEvents = events;
+      const dim = (Math.round(Math.min(abs, 1.2) * 50) / 100).toFixed(2);
+      if (el.style.getPropertyValue('--dim') !== dim) el.style.setProperty('--dim', dim);
     });
     const nearest = wrap(Math.round(m.offset), n);
     setCenter((c) => (c === nearest ? c : nearest));
@@ -180,18 +187,30 @@ const FeaturedGallery = () => {
       frame = requestAnimationFrame(tick);
     };
 
+    // Drifts only while most of the wall is in view: a sliver at the screen
+    // edge would keep the GPU busy next to the book.
+    const stage = stageRef.current;
     const observer = new IntersectionObserver(([entry]) => {
-      m.visible = entry.isIntersecting;
+      const visible = entry.intersectionRatio >= 0.5;
+      if (visible === m.visible) return;
+      m.visible = visible;
       cancelAnimationFrame(frame);
-      if (m.visible) {
+      if (visible) {
         m.last = 0;
         frame = requestAnimationFrame(tick);
       }
-    });
-    observer.observe(stageRef.current);
+    }, { threshold: [0, 0.5] });
+    // Fully scrolled away, the 3D cards are hidden: their layers otherwise
+    // still cost the compositor on every frame something else animates.
+    const away = new IntersectionObserver(([entry]) => {
+      stage.classList.toggle('is-away', !entry.isIntersecting);
+    }, { rootMargin: '40px 0px' });
+    observer.observe(stage);
+    away.observe(stage);
     render();
     return () => {
       observer.disconnect();
+      away.disconnect();
       cancelAnimationFrame(frame);
     };
   }, [n, go, render]);
@@ -295,7 +314,7 @@ const FeaturedGallery = () => {
                 draggable={false}
                 onClick={(e) => onCardClick(e, i)}
               >
-                <ProductImage src={p.image} alt="" isNear={i === center} />
+                <ProductImage src={p.image} alt="" isNear={i === center} load={near} />
                 {p.isSoldOut && <span className="fg-sold">Sold out</span>}
               </Link>
             );

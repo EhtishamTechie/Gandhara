@@ -46,6 +46,7 @@
   cursor: grab;
 }
 .fg-stage:active { cursor: grabbing; }
+.fg-stage.is-away { visibility: hidden; }
 
 /* Gold pool of light under the centre piece */
 .fg-floor {
@@ -211,9 +212,9 @@
   height: 3rem;
   transform: translateY(-50%);
   border: 1px solid color-mix(in srgb, var(--color-accent-gold) 60%, transparent);
-  background: color-mix(in srgb, var(--color-bg-primary) 75%, transparent);
+  /* No backdrop-filter: it would re-blur the moving 3D wall every frame */
+  background: color-mix(in srgb, var(--color-bg-primary) 88%, transparent);
   color: var(--color-accent-gold-soft);
-  backdrop-filter: blur(4px);
 }
 .fg-arrow.is-prev { left: var(--fg-edge); }
 .fg-arrow.is-next { right: var(--fg-edge); }

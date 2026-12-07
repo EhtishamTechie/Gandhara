@@ -153,13 +153,15 @@ const TurningLeaf = ({ leaf, book, register }) => {
           <div className="hb-strip-content" style={{ '--k': k }}>
             <Face face={leaf.front} side="front" book={book} interactive={false} />
           </div>
-          <div className="hb-strip-shade" ref={(el) => register(k, 'front', el)} />
+          <div className="hb-strip-shade" ref={(el) => register(k, 'frontSolid', el)} />
+          <div className="hb-strip-ramp" ref={(el) => register(k, 'frontRamp', el)} />
         </div>
         <div className="hb-strip-side is-back">
           <div className="hb-strip-content" style={{ '--k': STRIPS - 1 - k }}>
             <Face face={leaf.back} side="back" book={book} interactive={false} />
           </div>
-          <div className="hb-strip-shade" ref={(el) => register(k, 'back', el)} />
+          <div className="hb-strip-shade" ref={(el) => register(k, 'backSolid', el)} />
+          <div className="hb-strip-ramp" ref={(el) => register(k, 'backRamp', el)} />
         </div>
         {strip}
       </div>
@@ -186,7 +188,7 @@ const HeritageBook = () => {
   const [muted, setMuted] = useState(readMuted);
 
   const queue = useRef([]);
-  const parts = useRef({ strip: [], front: [], back: [] });
+  const parts = useRef({ strip: [], frontSolid: [], frontRamp: [], backSolid: [], backRamp: [] });
   const castRef = useRef(null);
   const sound = useRef(null);
   const swipe = useRef(null);
@@ -213,7 +215,7 @@ const HeritageBook = () => {
 
   // ---- one frame of a turn: p = 0 lies on the right, p = 1 on the left ----
   const drawFrame = useCallback((p, dir, rigid) => {
-    const { strip, front, back } = parts.current;
+    const { strip, frontSolid, frontRamp, backSolid, backRamp } = parts.current;
     const theta = p * 180;
     const curl = rigid ? 0 : Math.sin(p * Math.PI) * CURL_DEG;
     // Angle of each strip edge: the free edge leads in the direction of travel.
@@ -222,25 +224,37 @@ const HeritageBook = () => {
     ));
     // Paper facing the light is bright; turned away it darkens. Each strip
     // blends into its neighbour's shade so the curve reads as one surface.
-    const frontShade = (a) => 0.04 + 0.42 * (a / 90) ** 1.4;
-    const backShade = (a) => 0.04 + 0.34 * ((180 - a) / 90) ** 1.4;
-    const tone = (o) => `rgba(26, 18, 6, ${clamp(o, 0, 1).toFixed(3)})`;
+    const frontShade = (a) => clamp(0.04 + 0.42 * (a / 90) ** 1.4, 0, 1);
+    const backShade = (a) => clamp(0.04 + 0.34 * ((180 - a) / 90) ** 1.4, 0, 1);
+    // Shade running from `left` to `right` across a strip, drawn with
+    // opacity and transform only, so the GPU applies it without repainting
+    // the page: a solid layer at the lighter value, plus a fixed 0→1 ramp
+    // (flipped when it darkens to the left) for the difference.
+    const shade = (solid, ramp, left, right) => {
+      if (!solid || !ramp) return;
+      solid.style.opacity = Math.min(left, right).toFixed(3);
+      ramp.style.opacity = Math.abs(right - left).toFixed(3);
+      ramp.style.transform = right >= left ? '' : 'scaleX(-1)';
+    };
     for (let k = 0; k < STRIPS; k += 1) {
       const angle = angles[k];
       if (strip[k]) strip[k].style.transform = `rotateY(${-(angle - (k ? angles[k - 1] : 0))}deg)`;
-      if (front[k]) front[k].style.background = `linear-gradient(90deg, ${tone(frontShade(angle))}, ${tone(frontShade(angles[k + 1]))})`;
-      // The back is seen mirrored, so its gradient runs the other way.
-      if (back[k]) back[k].style.background = `linear-gradient(270deg, ${tone(backShade(angle))}, ${tone(backShade(angles[k + 1]))})`;
+      shade(frontSolid[k], frontRamp[k], frontShade(angle), frontShade(angles[k + 1]));
+      // The back is seen mirrored, so its shade runs the other way.
+      shade(backSolid[k], backRamp[k], backShade(angles[k + 1]), backShade(angle));
     }
     const edge = angles[STRIPS - 1];
     // Shadow the turning page casts on the page beneath it
     const cast = castRef.current;
     if (cast) {
       const reach = Math.cos((edge * Math.PI) / 180);
+      const width = Math.abs(reach) * 0.5; // share of the book's width
+      const left = reach >= 0 ? 0.5 : 0.5 - width;
       cast.style.opacity = (Math.sin(p * Math.PI) * 0.95).toFixed(3);
-      cast.style.width = `${Math.abs(reach) * 50}%`;
-      cast.style.left = reach >= 0 ? '50%' : `${50 - Math.abs(reach) * 50}%`;
-      cast.dataset.side = reach >= 0 ? 'right' : 'left';
+      // transform, not width/left: no layout or repaint on each frame
+      cast.style.transform = `translateX(${(left * 100).toFixed(2)}%) scaleX(${width.toFixed(4)})`;
+      const side = reach >= 0 ? 'right' : 'left';
+      if (cast.dataset.side !== side) cast.dataset.side = side;
     }
   }, []);
 

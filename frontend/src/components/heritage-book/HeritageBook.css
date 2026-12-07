@@ -160,19 +160,30 @@
   width: var(--hb-page);
   height: 100%;
 }
-.hb-strip-shade {
+/* Paper shading of a turning strip, changed with opacity only (see drawFrame) */
+.hb-strip-shade,
+.hb-strip-ramp {
   position: absolute;
   inset: 0;
+  opacity: 0;
   pointer-events: none;
+  will-change: opacity, transform;
 }
+.hb-strip-shade { background: rgb(26, 18, 6); }
+.hb-strip-ramp { background: linear-gradient(90deg, rgba(26, 18, 6, 0), rgb(26, 18, 6)); }
 
 /* Shadow the turning page casts on the page beneath it */
 .hb-cast {
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   z-index: 5;
+  width: 100%;
   opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform, opacity;
   pointer-events: none;
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.38));
 }

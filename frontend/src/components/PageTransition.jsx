@@ -20,8 +20,12 @@ const PageTransition = ({ children }) => {
     <div key={pathname} className="page-transition">
       {children}
       <style>{`
+        /* No fill mode: once the fade ends it stops applying. With "both"
+           the finished transform stayed on, which kept the whole page
+           (15,000px tall) on its own GPU layer and turned every
+           position: fixed element inside it into position: absolute. */
         .page-transition {
-          animation: pageFadeIn 220ms ease-out both;
+          animation: pageFadeIn 220ms ease-out;
         }
         @keyframes pageFadeIn {
           from { opacity: 0; transform: translateY(4px); }
