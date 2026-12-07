@@ -8,6 +8,7 @@ const productSchema = new mongoose.Schema({
     image: { type: String, required: true },
     categories: [{ type: String, required: true }],
     subcategory: { type: String, trim: true, default: '' },
+    stoneType: { type: String, trim: true, maxlength: 60, default: '' },
     
     // SEO Core Fields
     slug: { 

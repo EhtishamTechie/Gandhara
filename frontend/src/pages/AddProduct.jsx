@@ -15,6 +15,7 @@ const AddProduct = () => {
   const [reviewCount, setReviewCount] = useState("");
   const [categories, setCategories] = useState([]);
   const [subcategory, setSubcategory] = useState("");
+  const [stoneType, setStoneType] = useState("");
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [editingProductId, setEditingProductId] = useState(null);
@@ -99,6 +100,7 @@ const AddProduct = () => {
     setReviewCount("");
     setCategories([]);
     setSubcategory("");
+    setStoneType("");
     setImage(null);
     setImagePreview(null);
     setEditingProductId(null);
@@ -143,6 +145,7 @@ const AddProduct = () => {
 
       if (parsed.shortDescription) setShortDescription(parsed.shortDescription);
       if (parsed.subcategory) setSubcategory(parsed.subcategory);
+      if (parsed.stoneType) setStoneType(parsed.stoneType);
       
       // SEO Fields
       if (parsed.seoTitle) setSeoTitle(parsed.seoTitle);
@@ -261,6 +264,7 @@ const AddProduct = () => {
     formData.append("price", price);
     formData.append("categories", JSON.stringify(categories));
     if (subcategory) formData.append("subcategory", subcategory);
+    formData.append("stoneType", stoneType.trim());
 
     // SEO Fields
     if (seoTitle) formData.append("seoTitle", seoTitle);
@@ -703,6 +707,11 @@ const AddProduct = () => {
             <p className="text-xs text-stone-500 mt-1">
               Assigns this product to a subcategory. If you type a new name, it will be automatically added to the category.
             </p>
+          </div>
+
+          <div>
+            <label htmlFor="stoneType" className={labelClass}>Stone type <span className="text-xs text-stone-500">(optional)</span></label>
+            <input id="stoneType" type="text" value={stoneType} onChange={(e) => setStoneType(e.target.value)} maxLength={60} placeholder="e.g. Marble" className={inputClass} />
           </div>
 
           {/* Home Featured spotlight controls */}

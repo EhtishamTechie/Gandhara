@@ -237,6 +237,7 @@ const ProductList = () => {
       price: product.price ? product.price.toString() : "",
       categories: product.categories ? [...product.categories] : [],
       subcategory: product.subcategory || "",
+      stoneType: product.stoneType || "",
       featuredUntil: product.featuredUntil ? new Date(product.featuredUntil).toISOString().slice(0, 16) : "",
       isSoldOut: Boolean(product.isSoldOut),
       rating: product.rating ?? "",
@@ -362,6 +363,7 @@ const ProductList = () => {
       formData.append("price", editForm.price);
       formData.append("categories", JSON.stringify(editForm.categories));
       formData.append("subcategory", editForm.subcategory || '');
+      formData.append("stoneType", (editForm.stoneType || '').trim());
       // Featured spotlight controls
       formData.append("featuredUntil", editForm.featuredUntil ? new Date(editForm.featuredUntil).toISOString() : '');
       formData.append("isSoldOut", String(Boolean(editForm.isSoldOut)));
@@ -1178,6 +1180,19 @@ const ProductList = () => {
                         <p className="text-xs text-slate-500 mt-1">
                           Assigns or changes the product's subcategory.
                         </p>
+                      </div>
+
+                      <div>
+                        <label htmlFor="edit-stone-type" className="block text-sm font-medium text-slate-700 mb-1">Stone type <span className="text-xs text-slate-500">(optional)</span></label>
+                        <input
+                          id="edit-stone-type"
+                          type="text"
+                          value={editForm.stoneType || ''}
+                          onChange={(e) => handleEditFormChange('stoneType', e.target.value)}
+                          maxLength={60}
+                          placeholder="e.g. Marble"
+                          className="block w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-2.5 px-3 bg-white"
+                        />
                       </div>
 
                       {/* Home Featured spotlight controls */}

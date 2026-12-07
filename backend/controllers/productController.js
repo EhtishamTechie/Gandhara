@@ -54,6 +54,7 @@ const addProduct = async (req, res) => {
       price: parseFloat(price),
       categories: parsedCategories,
       subcategory: trimmedSubcategory,
+      stoneType: String(req.body.stoneType || '').trim().slice(0, 60),
       image: req.file.path,
       // SEO fields (if provided)
       seoTitle: seoTitle?.trim(),
@@ -327,7 +328,7 @@ const getAllProducts = async (req, res) => {
 
     const [products, total] = await Promise.all([
       Product.find(query)
-        .select('title slug image images categories subcategory price keywords description seoTitle seoDescription imageAlt shortDescription isActive createdAt featuredUntil isSoldOut soldOutAt rating reviewCount')
+        .select('title slug image images categories subcategory stoneType price keywords description seoTitle seoDescription imageAlt shortDescription isActive createdAt featuredUntil isSoldOut soldOutAt rating reviewCount')
         .sort(SORTS[req.query.sort] || SORTS.newest)
         .skip(skip)
         .limit(limit)
@@ -459,6 +460,9 @@ const updateProduct = async (req, res) => {
       lastSEOUpdate: new Date()
     };
 
+    if (typeof req.body.stoneType !== 'undefined') {
+      updatedFields.stoneType = String(req.body.stoneType).trim().slice(0, 60);
+    }
     if (typeof req.body.subcategory !== 'undefined') {
       const subVal = String(req.body.subcategory).trim();
       updatedFields.subcategory = subVal;

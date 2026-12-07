@@ -335,6 +335,7 @@ const ProductView = () => {
             <dl>
               {collection && <div><dt>Collection</dt><dd><Link to={categoryPath(collection)}>{categoryLabel(collection)}</Link></dd></div>}
               {product.subcategory && <div><dt>Type</dt><dd>{product.subcategory}</dd></div>}
+              {product.stoneType && <div><dt>Stone</dt><dd>{product.stoneType}</dd></div>}
               <div><dt>Ships from</dt><dd>Taxila, Pakistan</dd></div>
               <div><dt>Availability</dt><dd>{soldOut ? 'Sold out' : 'Available'}</dd></div>
               <div><dt>Reference</dt><dd className="pv-ref">{reference}</dd></div>
